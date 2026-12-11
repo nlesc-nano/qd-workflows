@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CsPbBr3 growth network: where it stalls</title>
+<meta name="claude:search" content="Interactive grand-potential map of the CsPbBr3 growth network: every relaxed state plotted as Omega against the number of Pb, the easiest route between two states drawn as an energy profile with its highest step marked, and a 3D structure viewer for each state. Sliders set the precursor concentrations and show the grand-potential formula with its values and the free-species pool. Scatter plot, reaction profile and molecule viewer.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* VOICE: a lab notebook figure set, calm and exact (same as the relaxed-map page).
+   IDEA: an energy landscape you can walk: the route from the trapped clusters to a dot, step by step, with every stop openable.
+   PICTURE: the Omega scatter with the easiest route drawn through it, its reaction profile below, the structure beside.
+   COLOUR and TYPE: the relaxed-map palette and fonts (Spectral titles, IBM Plex text and numbers); route in the focus orange.
+   LAYOUT: controls, map, profile, then viewer and facts side by side, then the method. */
+:root {
+  --bg: #f6f7f8; --surface: #ffffff; --fg: #1b2228; --muted: #5a6670; --rule: #d6dce1; --grid: #e7ebee;
+  --accent: #23608f; --focus: #d0681b; --bad: #d7263d;
+  --kDot: #1b2228; --kStep: #2a78d6; --kUnit: #a9b3bb; --kPool: #1f8a5b;
+  --aCs: #7a5fd0; --aPb: #3d464e; --aBr: #c98a2b; --aX: #17a673;
+  --display: "Spectral", Georgia, serif; --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12171b; --surface: #182026; --fg: #e2e8ec; --muted: #9aa7b0; --rule: #2c363e; --grid: #222b32;
+  --accent: #7fb6e0; --focus: #f0a35a; --bad: #ff5a6e; --kDot: #e2e8ec; --kStep: #4a90e2; --kUnit: #56626c; --kPool: #3ccf8e;
+  --aCs: #9a86e6; --aPb: #aab4bc; --aBr: #d9a04a; --aX: #2bbf8a; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12171b; --surface: #182026; --fg: #e2e8ec; --muted: #9aa7b0; --rule: #2c363e; --grid: #222b32;
+  --accent: #7fb6e0; --focus: #f0a35a; --bad: #ff5a6e; --kDot: #e2e8ec; --kStep: #4a90e2; --kUnit: #56626c; --kPool: #3ccf8e;
+  --aCs: #9a86e6; --aPb: #aab4bc; --aBr: #d9a04a; --aX: #2bbf8a; color-scheme: dark }
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--fg); font: 15px/1.55 var(--body); margin: 0; overflow-x: clip; padding: 28px max(16px, 3vw) 56px; }
+main { max-width: 80rem; margin: 0 auto; display: flex; flex-direction: column; gap: 1.1rem; }
+h1 { font: 600 2rem/1.15 var(--display); margin: 0; text-wrap: balance; }
+h2 { font: 600 1.25rem/1.2 var(--display); margin: 0; }
+p { margin: 0; max-width: 52rem; }
+.lede, .note { color: var(--muted); } .note { font-size: .88rem; }
+.controls { display: flex; flex-wrap: wrap; gap: .9rem 1.8rem; align-items: end; padding: 12px 14px; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; }
+.ctl { display: flex; flex-direction: column; gap: .3rem; }
+.ctl > span { font-size: .8rem; color: var(--muted); }
+.seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 5px; overflow: hidden; flex-wrap: wrap; }
+.seg button { font: 500 .86rem var(--mono); background: transparent; color: var(--fg); border: 0; padding: .4rem .65rem; cursor: pointer; border-right: 1px solid var(--rule); min-height: 40px; }
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--surface); }
+button:focus-visible, .chip:focus-visible, canvas:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .6rem 1.4rem; }
+.summary div { display: flex; flex-direction: column; } .summary span { font-size: .8rem; color: var(--muted); }
+.summary b { font: 500 1.1rem var(--mono); font-variant-numeric: tabular-nums; }
+.summary b.hot { color: var(--bad); }
+.legend { display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; font-size: .85rem; color: var(--muted); align-items: center; }
+.key { display: inline-flex; align-items: center; gap: .4rem; } .key i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+.cbar i { display: inline-block; width: 160px; height: 10px; border-radius: 2px; vertical-align: middle; margin: 0 .4rem; }
+.fig { position: relative; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; height: min(60vh, 540px); min-height: 340px; }
+.fig.short { height: 260px; min-height: 220px; }
+.fig canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: pan-y; }
+.panels { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 1.2rem; }
+@media (max-width: 860px) { .panels { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 14px 16px; display: flex; flex-direction: column; gap: .7rem; }
+.panel h3 { margin: 0; font: 600 1.1rem var(--mono); overflow-wrap: anywhere; }
+.sub { font-size: .8rem; color: var(--muted); }
+dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .25rem 1rem; margin: 0; font-size: .9rem; }
+dt { color: var(--muted); } dd { margin: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.chips { display: flex; flex-wrap: wrap; gap: .35rem; }
+.chip { font: .8rem var(--mono); border: 1px solid var(--rule); background: var(--bg); color: var(--fg); border-radius: 4px; padding: .25rem .5rem; cursor: pointer; display: inline-flex; gap: .4rem; align-items: center; min-height: 32px; }
+.chip i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
+.chip[aria-pressed="false"] { color: var(--muted); text-decoration: line-through; }
+.chip.sel { border-color: var(--focus); box-shadow: inset 0 0 0 1px var(--focus); }
+.chip.tog[aria-pressed="false"] { color: var(--fg); text-decoration: none; }
+.chip.tog[aria-pressed="true"] { background: var(--accent); color: var(--surface); border-color: var(--accent); }
+.chip.act { background: var(--accent); color: var(--surface); border-color: var(--accent); }
+#view, .view { width: 100%; aspect-ratio: 1 / 1; max-height: 540px; display: block; touch-action: none; cursor: grab; background: var(--bg); border-radius: 4px; }
+#tip { position: fixed; pointer-events: none; background: var(--surface); color: var(--fg); border: 1px solid var(--rule); border-radius: 6px; padding: 7px 10px; font-size: .82rem; box-shadow: 0 4px 14px rgba(0,0,0,.15); z-index: 20; max-width: 320px; }
+table { border-collapse: collapse; font-size: .86rem; width: 100%; }
+th, td { padding: .3rem .6rem; border-bottom: 1px solid var(--grid); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+th:first-child, td:first-child, td.l, th.l { text-align: left; } th { color: var(--muted); font-weight: 500; }
+tr.pick { cursor: pointer; } tr.pick:hover td { background: var(--bg); } tr.hot td { color: var(--bad); font-weight: 600; }
+.scroll { overflow-x: auto; }
+ul.method { margin: 0; padding-left: 1.1em; display: grid; gap: 6px; max-width: 54rem; font-size: .92rem; }
+#loading { font: .9rem var(--mono); color: var(--muted); }
+.ctl.wide { flex: 1 1 30rem; }
+.sls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: .3rem 2rem; }
+.sl { display: flex; align-items: center; gap: .6rem; font: .86rem var(--mono); }
+.sl label { flex: 0 0 9.5rem; } .sl input[type=range] { flex: 1 1 auto; width: 6rem; accent-color: var(--accent); height: 32px; }
+.sl output { flex: 0 0 5rem; font-variant-numeric: tabular-nums; text-align: right; }
+.formula { font: .95rem/1.7 var(--mono); padding: 10px 12px; background: var(--bg); border-radius: 4px; overflow-x: auto; }
+.formula .v { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>CsPbBr<sub>3</sub> growth network: where it stalls</h1>
+  <p class="lede">Every state of the simulator's network (relaxed energies only, Akkerman reference conditions), plotted as
+  its grand potential Ω against N<sub>Pb</sub>. The orange line is the easiest route from a start state to the first state
+  at or above a target size: the route whose highest step is lowest. Its profile is drawn underneath, the highest step in
+  red. Click any point, profile stop or table row to see the structure.</p>
+</header>
+<p id="loading">Loading the network…</p>
+<section class="summary" id="summary"></section>
+
+<section class="controls">
+  <div class="ctl"><span>Pool at time (Ω changes with the free CsBr and PbBr₂)</span><div class="seg" id="cT"></div></div>
+  <div class="ctl"><span>Route to the first state with N<sub>Pb</sub> ≥</span><div class="seg" id="cTarget"></div></div>
+  <div class="ctl"><span>Size range</span><div class="seg" id="cX"><button data-v="12" aria-pressed="false">Pb ≤ 12</button><button data-v="40" aria-pressed="true">Pb ≤ 40</button><button data-v="0" aria-pressed="false">all</button></div></div>
+  <div class="ctl"><span>Delivery of material</span><div class="seg" id="cPkg"><button data-v="s" aria-pressed="false">single salts</button><button data-v="p" aria-pressed="true">packages</button><button data-v="c" aria-pressed="false">packages, CsBr from all Cs</button></div></div>
+  <div class="ctl"><span>Colour</span><div class="seg" id="cCol"><button data-v="kind" aria-pressed="true">kind</button><button data-v="reach" aria-pressed="false">route height from start</button></div></div>
+</section>
+
+<section class="controls">
+  <div class="ctl wide"><span>Precursors in the flask (mol/L). Moving a slider switches to "custom": the pool solved at t = 0, before any cluster forms</span>
+    <div class="sls">
+      <div class="sl"><label for="sCs">Cs-DOPA</label><input id="sCs" type="range" min="-5" max="-2" step="0.05"><output id="oCs"></output></div>
+      <div class="sl"><label for="sPb">PbBr₂</label><input id="sPb" type="range" min="-5" max="-1" step="0.05"><output id="oPb"></output></div>
+      <div class="sl"><label for="sL">TOPO</label><input id="sL" type="range" min="-4" max="0" step="0.05"><output id="oL"></output></div>
+      <div class="sl"><label for="sA">DOPA acid per Cs</label><input id="sA" type="range" min="0.5" max="10" step="0.1"><output id="oA"></output></div>
+      <div class="sl"><label for="sM">Cs[PbBr₃] shift (eV)</label><input id="sM" type="range" min="-0.4" max="0.1" step="0.01"><output id="oM"></output></div>
+    </div></div>
+  <div class="ctl"><button class="chip" id="bRef" style="min-height:40px">Akkerman reference values</button></div>
+</section>
+
+<section class="panel">
+  <h2>What Ω is at these conditions</h2>
+  <div class="formula" id="fBox"></div>
+  <p class="note" id="fNote"></p>
+  <div class="sub">Where μ<sub>CsBr</sub> and μ<sub>PbBr₂</sub> come from: each is the free energy of the pool reaction that hands one unit to a cluster, with μ<sub>s</sub> = G<sub>s</sub> + kT ln c<sub>s</sub> of the real species</div>
+  <div class="formula" id="muBox"></div>
+  <div class="sub">The pool: where the precursors are (all species above 0.1 % of an element)</div>
+  <div class="scroll"><table id="spTab"></table></div>
+</section>
+
+<div class="legend" id="legend"></div>
+<div class="fig" id="figBox"><canvas id="map" tabindex="0" aria-label="Omega against N_Pb; click a point"></canvas></div>
+<p class="note" id="figNote"></p>
+
+<section class="panel">
+  <h2 id="pTitle">Route profile</h2>
+  <p class="note" id="pNote"></p>
+  <div class="fig short" id="profBox"><canvas id="prof" aria-label="Omega along the route; click a stop"></canvas></div>
+  <div class="scroll"><table id="pTab"></table></div>
+</section>
+
+<section class="panels">
+  <div class="panel">
+    <h3 id="vTitle">–</h3>
+    <p class="note" id="vNote" style="margin-top:-.4rem"></p>
+    <canvas id="view" tabindex="0" aria-label="Structure viewer. Drag to rotate."></canvas>
+    <div style="display:flex;flex-wrap:wrap;gap:.6rem 1.2rem;align-items:center;justify-content:space-between">
+      <div class="seg" id="cStyle"><button data-v="bs" aria-pressed="true">ball and stick</button><button data-v="sf" aria-pressed="false">space filling</button></div>
+      <div class="seg" id="zoom"><button data-z="-" aria-label="Zoom out">−</button><button data-z="+" aria-label="Zoom in">+</button><button data-z="0">reset</button></div>
+    </div>
+    <div class="chips" id="species"></div>
+    <p class="note">Drag to rotate; zoom with the buttons, a pinch, or ⌘/Ctrl + scroll. Click a species to hide it. Br–Br
+    pairs closer than 2.9 Å and Pb–Pb closer than 3.6 Å are drawn as red and green sticks.</p>
+  </div>
+  <div class="panel">
+    <h3 id="dTitle">–</h3>
+    <div class="chips"><button class="chip" id="bStart">route from this state</button><button class="chip" id="bTo">route to this state</button></div>
+    <dl id="facts"></dl>
+    <div><div class="sub">Steps from this state, lowest top first (top = highest Ω the step passes, carrier included)</div><div class="chips" id="nbrs" style="margin-top:.35rem"></div></div>
+  </div>
+</section>
+
+<section class="panel" id="wulff">
+  <h2>Wulff dots only</h2>
+  <p class="note">All 463 relaxed builder dots of the map (QD_builder Wulff cuts, Cs- or Pb-centred, with {100}/{110}/{111}
+  carves), with the same Ω as the network at the conditions chosen above (time button or sliders). Only 141 of them are in
+  the network. Click a dot to see it relaxed and as built.</p>
+  <div class="controls" style="padding:0;border:0">
+    <div class="ctl"><span>Plot</span><div class="seg" id="wView"><button data-v="sc" aria-pressed="true">quantity vs size</button><button data-v="mk" aria-pressed="false">m vs n − k</button></div></div>
+    <div class="ctl"><span>Quantity</span><div class="seg" id="wY"><button data-v="om" aria-pressed="false">Ω</button><button data-v="pm" aria-pressed="false">Ω / m</button><button data-v="sig" aria-pressed="true">surface term σ</button></div></div>
+    <div class="ctl" id="wXc"><span>Size axis</span><div class="seg" id="wX"><button data-v="pb" aria-pressed="true">N_Pb</button><button data-v="r" aria-pressed="false">(n − k)/m^⅔</button></div></div>
+    <div class="ctl"><span>Colour</span><div class="seg" id="wC"><button data-v="term" aria-pressed="true">outer layer</button><button data-v="cen" aria-pressed="false">centre</button><button data-v="main" aria-pressed="false">main facet</button><button data-v="es" aria-pressed="false">edge sharing</button><button data-v="core" aria-pressed="false">core share</button><button data-v="q" aria-pressed="false">quantity</button></div></div>
+    <div class="ctl"><span>Show</span><div class="chips"><button class="chip tog" id="wHide" aria-pressed="false">hide rearranged (edge-sharing &gt; 10 %)</button><button class="chip tog" id="wNet" aria-pressed="false">network dots only</button></div></div>
+  </div>
+  <div class="legend" id="wLeg"></div>
+  <div class="fig" id="wBox"><canvas id="wmap" tabindex="0" aria-label="Wulff dots; click a point"></canvas></div>
+  <p class="note" id="wNote"></p>
+  <div class="scroll"><table id="wTab"></table></div>
+
+  <h3 style="margin-top:1.6rem">Shape: core, shells and facets</h3>
+  <p class="note">Each dot as built is split into a core of complete CsPbBr₃ units and the inner and outer salt shells
+  (the label [CsPbBr₃]<sub>c</sub>(inner){outer}), and every cation of the outer salt on its surface is classed by its
+  missing same-salt neighbours: one missing = a {100} site, two on different axes = {110}, three = {111}, a direction
+  missing on both sides or four or more = an open site (a thin ridge or adatom). Two ways to turn this into facet
+  shares. <b>Crystal planes of the envelope</b> (default): the convex hull of the outer-salt cations, each hull plane
+  assigned to {100}, {110} or {111} when its normal is within 8° of that family, otherwise "other" (higher-index planes
+  and steps); shares of the hull area. A cube stays pure {100} even when Cs are missing at its corners and edges for
+  charge balance. <b>Surface sites</b>: each site weighted by its area (1, √2, √3 lattice areas); here a cube's edge
+  atoms count as {110} and its corners as {111}, so even an ideal cube is only about 70 % {100}, and every Cs removed for
+  charge balance turns its neighbours into {110}/{111} sites. The triangle uses the {100}/{110}/{111} shares
+  renormalised without "other". Hollow markers are ideal shapes on the same lattice with a complete outer shell:
+  □ cube {100}, ◇ rhombic dodecahedron {110}, △ octahedron {111}. "Displacement" is how far each layer moved in the
+  relaxation, after the best fit (rotation and uniform contraction) of the cut onto the relaxed dot.</p>
+  <div class="controls" style="padding:0;border:0">
+    <div class="ctl"><span>Facets from</span><div class="seg" id="sBasis"><button data-v="hull" aria-pressed="true">crystal planes of the envelope</button><button data-v="site" aria-pressed="false">surface sites</button></div></div>
+    <div class="ctl"><span>Plot</span><div class="seg" id="sView"><button data-v="tri" aria-pressed="true">facet triangle</button><button data-v="core" aria-pressed="false">core fraction vs size</button><button data-v="disp" aria-pressed="false">displacement by layer</button></div></div>
+    <div class="ctl" id="sYc"><span>Layer</span><div class="seg" id="sY"><button data-v="surf" aria-pressed="true">surface sites</button><button data-v="inner" aria-pressed="false">inner (under the surface)</button><button data-v="core" aria-pressed="false">core</button><button data-v="x" aria-pressed="false">Br</button></div></div>
+    <div class="ctl"><span>Colour</span><div class="seg" id="sCol"><button data-v="mix" aria-pressed="true">measured facets</button><button data-v="main" aria-pressed="false">builder main facet</button><button data-v="out" aria-pressed="false">outer salt</button><button data-v="sig" aria-pressed="false">σ</button><button data-v="rms" aria-pressed="false">surface displacement</button></div></div>
+  </div>
+  <div class="legend" id="sLeg"></div>
+  <div class="fig" id="sBox"><canvas id="smap" tabindex="0" aria-label="Dot shapes; click a point"></canvas></div>
+  <p class="note" id="sNote"></p>
+  <div class="scroll"><table id="sTab"></table></div>
+  <div class="panels">
+    <div class="panel">
+      <h3 id="wvTitle">–</h3>
+      <p class="note" id="wvNote" style="margin-top:-.4rem"></p>
+      <canvas id="wview" class="view" tabindex="0" aria-label="Structure viewer. Drag to rotate."></canvas>
+      <div style="display:flex;flex-wrap:wrap;gap:.6rem 1.2rem;align-items:center;justify-content:space-between">
+        <div class="seg" id="wBuilt"><button data-v="z" aria-pressed="true">relaxed</button><button data-v="zb" aria-pressed="false">as built</button></div>
+        <div class="seg" id="wLay"><button data-v="el" aria-pressed="true">elements</button><button data-v="lay" aria-pressed="false">layers and facets</button></div>
+        <div class="seg" id="wcStyle"><button data-v="bs" aria-pressed="true">ball and stick</button><button data-v="sf" aria-pressed="false">space filling</button></div>
+        <div class="seg" id="wzoom"><button data-z="-" aria-label="Zoom out">−</button><button data-z="+" aria-label="Zoom in">+</button><button data-z="0">reset</button></div>
+      </div>
+      <div class="chips" id="wspecies"></div>
+      <div class="legend" id="wLayLeg" hidden></div>
+    </div>
+    <div class="panel"><h3 id="wdTitle">–</h3><dl id="wFacts"></dl></div>
+  </div>
+</section>
+
+<section>
+  <h2>How it is made</h2>
+  <ul class="method" style="margin-top:.6rem">
+    <li><b>States.</b> The network of the Akkerman reference run: the relaxed Wulff dots and layer-step states of the map,
+      and the unit-by-unit intermediates between each lineage parent and child (up to 32 Pb), every one relaxed with
+      MACE-MH-1 (omat_pbe) + D3(BJ). No annealed minima and no MD isomers. Pool species (Cs₄PbBr₆ and the
+      Pb₁ units CsPbBr₃, Cs₂PbBr₄, Cs₃PbBr₅) are drawn in green; their Ω is −kT ln c of the pool.</li>
+    <li><b>Grand potential</b> of state i at the pool of the chosen time: Ω<sub>i</sub> = G<sub>i</sub> − N<sub>Cs</sub> μ<sub>CsBr</sub> − N<sub>Pb</sub> μ<sub>PbBr₂</sub> + Ω<sub>shell,i</sub>,
+      with G = E + G<sub>tr+rot</sub> + fitted F<sub>vib</sub> + area solvation, and the Langmuir Cs-DOPA / TOPO shell. A
+      dot at fixed pool is populated as c₀ exp(−Ω/kT): 0 eV is 1 mol/L, +0.4 eV about 10⁻⁷ M.</li>
+    <li><b>Steps.</b> Each step adds or removes one CsBr or PbBr₂ (or both, or one CsPbBr₃ with packages), carried by a pool complex. Its top is
+      max(Ω<sub>a</sub> + w<sub>c</sub>, Ω<sub>b</sub>), with w<sub>c</sub> = −kT ln C<sub>c</sub> the cost of taking the
+      carrier from the pool. The route's height is the minimax level (the lowest possible highest top, found by Dijkstra
+      over all steps); the route drawn is the one with the fewest steps among those that stay at or below that level.
+      Other routes at the same height exist. The height above the start sets how slowly material gets through.</li>
+    <li><b>Packages.</b> With "packages" the material arrives as in the Akkerman mechanism: + CsPbBr₃ from the
+      Cs[PbBr₃] monomer (the pool species Cs[PbBr₃]·TOPO<sub>n</sub>), with the carrier cost −kT ln c<sub>monomer</sub>;
+      ± PbBr₂ from the PbBr₂·TOPO<sub>n</sub> pool; ± CsBr by exchange, monomer in and PbBr₂·TOPO₂ out, so also on the
+      monomer's carrier cost ("CsBr from all Cs" keeps the old rule for that step). A monomer step joins two states
+      wherever a CsBr step and a PbBr₂ step in a row already join them through a third state. Ω does not change, because
+      μ<sub>monomer</sub> = μ<sub>CsBr</sub> + μ<sub>PbBr₂</sub> at the pool's equilibrium; only the steps and their
+      carriers do. The "Cs[PbBr₃] shift" slider moves the free energy of the monomer species from the computed value
+      (0): it is the tunable that sets how much of the Cs the monomer holds. The stored times are those of the reference
+      run with the computed monomer, where both delivery rules give the same populations.</li>
+    <li><b>Labels.</b> [CsPbBr₃]<sub>c</sub>(inner shell){outer shell}: with CsBr outside,
+      [CsPbBr₃]<sub>c</sub>(PbBr₂)<sub>p</sub>{CsBr}<sub>s</sub>; with PbBr₂ outside,
+      [CsPbBr₃]<sub>c</sub>(CsBr)<sub>s</sub>{PbBr₂}<sub>p</sub>; c + p = N<sub>Pb</sub>, c + s = N<sub>Cs</sub>. The core c
+      is counted on the as-built lattice cut: the Cs with all 8 Pb neighbours (CsBr outside) or the Pb with all 8 Cs
+      neighbours (PbBr₂ outside). Outside is the salt in excess. It is a renaming of the composition; s − p is the
+      n − k of the map. The core share c / min(N<sub>Cs</sub>, N<sub>Pb</sub>) is low for open cuts that are mostly shell.</li>
+    <li><b>Precursors and pool.</b> The flask holds Cs-DOPA (Cs diethylphosphinate as the model for Cs
+      diisooctylphosphinate), PbBr₂, TOPO (modelled as Et₃PO) and free DOPA acid, all at t = 0. Every free species
+      (35: PbBr₂·TOPO<sub>n</sub>, Cs(DOPA)·TOPO<sub>n</sub>, Cs(DOPA)·HDOPA<sub>n</sub>, PbBr(DOPA), CsBr, Cs₄PbBr₆, …,
+      with ALPB hexane solvation) is in equilibrium with element potentials λ<sub>Cs</sub>, λ<sub>Pb</sub>,
+      λ<sub>DOPA</sub>, λ<sub>TOPO</sub>, λ<sub>acid</sub> (λ<sub>Br</sub> = 0) that satisfy the element balances. CsBr and
+      PbBr₂ are only the units clusters are counted in: μ<sub>CsBr</sub> = λ<sub>Cs</sub> + λ<sub>Br</sub> and
+      μ<sub>PbBr₂</sub> = λ<sub>Pb</sub> + 2λ<sub>Br</sub>. Adding a CsBr unit to a cluster really means Cs from Cs-DOPA and
+      Br from PbBr₂, with the DOPA ending on Pb in the pool.</li>
+    <li><b>TOPO and DOPA on the clusters.</b> Both are in, as Langmuir shells: TOPO on open Pb sites (N<sub>L</sub>,
+      coverage capped at 85 %), Cs-DOPA on the Br of an outer CsBr layer (N<sub>X</sub>). Per-site free energies from the
+      ethyl-model coverage series (DOPA with the real-chain correction). The shell term is part of Ω.</li>
+    <li><b>Times.</b> Pool and populations of the reference run (Cs 1.3×10⁻⁴ M, Pb 5.2×10⁻⁴ M, TOPO 5.2×10⁻³ M,
+      acid 4.1 per Cs, no entry rule). The shares in the summary are the share of the Pb held in network states.</li>
+  </ul>
+</section>
+</main>
+<div id="tip" hidden></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const sub = n => String(n).replace(/\d/g, d => '₀₁₂₃₄₅₆₇₈₉'[d]);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (v, d = 2) => Number.isFinite(v) ? (v > 0 ? '+' : '') + v.toFixed(d) : '–';
+let D = null, S = [], OM = [], W = [0, 0, 0, 0], ADJ = [], ROUTE = null, MONO = new Set();
+const ST = { t: 3, target: 27, toNode: null, xmax: 40, col: 'kind', sel: null, start: 0, pkg: 'p' };
+const KINDS = { dot: ['Wulff dot', '--kDot'], step: ['layer-step state', '--kStep'], unit: ['unit intermediate', '--kUnit'], pool: ['pool species', '--kPool'] };
+/* a step as [a, b, carrier] under the chosen delivery: -1 isomer, 0 all Cs, 1 all Pb, 2 scarcer of the two, 3 the
+   Cs[PbBr3] monomer, -2 no such step (the monomer steps exist only with packages) */
+const EDGE = e => { const x = D.edges[e]; let c = ST.pkg === 's' ? x[2] : x[3]; if (ST.pkg === 'c' && x[2] === 0 && c === 3) c = 0; return [x[0], x[1], c]; };
+function stepText(e, i) { const [a, b, c] = EDGE(e), sg = a === i ? 1 : -1, dc = S[b].cs - S[a].cs, dp = S[b].pb - S[a].pb;
+  const t = (n, nm) => n ? `${n * sg > 0 ? '+' : '−'} ${Math.abs(n) > 1 ? Math.abs(n) + ' ' : ''}${nm}` : '';
+  const what = c === -1 ? 'isomer' : dc === dp ? t(dc, 'CsPbBr₃') : [t(dc, 'CsBr'), t(dp, 'PbBr₂')].filter(Boolean).join(' ');
+  return what + (c === 3 ? (dc === dp ? ' (monomer)' : ' (via monomer)') : ''); }
+const formula = r => `Cs${sub(r.cs)}Pb${sub(r.pb)}Br${sub(r.br)}`;
+/* core / inner shell / outer shell: [CsPbBr3]c (inner) {outer}; r.lab = [c, PbBr2 p, CsBr s, 1 if PbBr2 is outside] */
+const label = r => { const [c, p, s, o] = r.lab || [Math.min(r.cs, r.pb), r.pb - Math.min(r.cs, r.pb), r.cs - Math.min(r.cs, r.pb), +(r.pb > r.cs)];
+  const f = (t, n, a, b) => n ? a + t + b + (n > 1 ? sub(n) : '') : '';
+  return f('CsPbBr₃', c, '[', ']') + (o ? f('CsBr', s, '(', ')') + f('PbBr₂', p, '{', '}') : f('PbBr₂', p, '(', ')') + f('CsBr', s, '{', '}')); };
+const coreShare = r => r.lab ? r.lab[0] / Math.max(1, Math.min(r.cs, r.pb)) : NaN;
+const wsel = c => c === -1 ? 0 : c === -2 ? Infinity : W[c];
+const seq = t => { t = Math.max(0, Math.min(1, t)); const C = [[68, 1, 84], [59, 82, 139], [33, 145, 140], [94, 201, 98], [253, 231, 37]];
+  const u = t * 4, i = Math.min(3, Math.floor(u)), f = u - i; return `rgb(${C[i].map((v, k) => Math.round(v + (C[i + 1][k] - v) * f)).join(',')})`; };
+
+/* ---------- route: minimax Dijkstra from the start over all steps */
+function heapPush(h, x) { h.push(x); let i = h.length - 1; while (i) { const p = (i - 1) >> 1; if (h[p][0] <= h[i][0]) break; [h[p], h[i]] = [h[i], h[p]]; i = p; } }
+function heapPop(h) { const top = h[0], last = h.pop(); if (h.length) { h[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i;
+  if (l < h.length && h[l][0] < h[m][0]) m = l; if (r < h.length && h[r][0] < h[m][0]) m = r; if (m === i) break; [h[m], h[i]] = [h[i], h[m]]; i = m; } } return top; }
+function route() {
+  const n = S.length, best = new Float64Array(n).fill(Infinity), pred = new Int32Array(n).fill(-1), ptop = new Float64Array(n);
+  const s = ST.start; best[s] = OM[s]; const h = [[OM[s], s]];
+  while (h.length) { const [b, i] = heapPop(h); if (b > best[i]) continue;
+    for (const [j, e] of ADJ[i]) { const [a, bb, c] = EDGE(e), t = Math.max(OM[a] + wsel(c), OM[bb]), nb = Math.max(b, t);
+      if (nb < best[j] - 1e-12) { best[j] = nb; pred[j] = i; ptop[j] = t; heapPush(h, [nb, j]); } } }
+  // level L = lowest reachable highest-step to the target; then the fewest-steps path using only steps with top <= L
+  const isT = ST.toNode != null ? i => i === ST.toNode : i => S[i].pb >= ST.target;
+  let L = Infinity; for (let i = 0; i < n; i++) if (isT(i) && best[i] < L) L = best[i];
+  const path = [], tops = []; let tgt = -1;
+  if (L < Infinity) {
+    const prv = new Int32Array(n).fill(-2), pt = new Float64Array(n); prv[s] = -1; const q = [s];
+    for (let h0 = 0; h0 < q.length && tgt < 0; h0++) { const i = q[h0];
+      for (const [j, e] of ADJ[i]) { if (prv[j] !== -2) continue; const [a, bb, c] = EDGE(e), t = Math.max(OM[a] + wsel(c), OM[bb]); if (t > L + 1e-9) continue;
+        prv[j] = i; pt[j] = t; q.push(j); if (isT(j) && best[j] <= L + 1e-9) { tgt = j; break; } } }
+    if (isT(s)) tgt = s;
+    for (let i = tgt; i >= 0; i = prv[i]) { path.push(i); if (prv[i] >= 0) tops.push(pt[i]); } path.reverse(); tops.reverse();
+  }
+  ROUTE = { best, path, tops, tgt };
+}
+
+/* ---------- map */
+const cv = $('map'), cx = cv.getContext('2d'); let PTS = [], FR = null;
+const jit = i => (((i * 2654435761) >>> 0) % 1000 / 1000 - .5) * .5;
+function niceTicks(a, b, n) { const span = b - a || 1, st = Math.pow(10, Math.floor(Math.log10(span / n))), e = span / n / st;
+  const step = st * (e >= 5 ? 10 : e >= 2 ? 5 : e >= 1 ? 2 : 1); const out = []; for (let v = Math.ceil(a / step) * step; v <= b + 1e-9; v += step) out.push(+v.toFixed(10)); return out; }
+function colourOf(i) { if (ST.col === 'kind') return css(KINDS[S[i].kind][1]);
+  const b = ROUTE.best[i] - OM[ST.start]; return Number.isFinite(b) ? seq(b / 1.5) : css('--grid'); }
+function drawMap() {
+  const dpr = devicePixelRatio || 1, Wd = cv.clientWidth, H = cv.clientHeight; cv.width = Math.round(Wd * dpr); cv.height = Math.round(H * dpr);
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, Wd, H); if (!S.length) return;
+  const narrow = Wd < 520, ML = narrow ? 46 : 62, MR = 12, MT = 12, MB = 38, all = !ST.xmax;
+  const idx = []; for (let i = 0; i < S.length; i++) if (all || S[i].pb <= ST.xmax) idx.push(i);
+  const xmax = all ? Math.max(...idx.map(i => S[i].pb)) : ST.xmax, fx = v => all ? Math.sqrt(Math.max(0, v)) : v;
+  const ys = idx.map(i => OM[i]); let y0 = Math.min(...ys), y1 = Math.max(...ys); const pad = (y1 - y0) * .04 || 1; y0 -= pad; y1 += pad;
+  if (!all) { const rt = ROUTE.tops.length ? Math.max(...ROUTE.tops) : OM[ST.start]; y1 = Math.min(y1, Math.max(rt, OM[ST.start]) + 3); }
+  FR = { X: v => ML + (fx(v) - fx(all ? 0 : .3)) / (fx(xmax + .7) - fx(all ? 0 : .3)) * (Wd - ML - MR), Y: v => MT + (y1 - v) / (y1 - y0) * (H - MT - MB) };
+  cx.font = `11px ${css('--body')}`; cx.strokeStyle = css('--grid'); cx.fillStyle = css('--muted'); cx.lineWidth = 1; cx.textAlign = 'center';
+  const xt = all ? [1, 8, 27, 64, 125, 216, 343].filter(v => v <= xmax) : niceTicks(1, xmax, narrow ? 5 : 10).filter(v => v >= 1);
+  for (const v of xt) { const x = FR.X(v); cx.beginPath(); cx.moveTo(x, MT); cx.lineTo(x, H - MB); cx.stroke(); cx.fillText(v, x, H - MB + 14); }
+  cx.fillText(all ? 'N_Pb (square-root scale)' : 'N_Pb', ML + (Wd - ML) / 2, H - 6); cx.textAlign = 'right';
+  for (const v of niceTicks(y0, y1, narrow ? 5 : 8)) { const y = FR.Y(v); cx.beginPath(); cx.moveTo(ML, y); cx.lineTo(Wd - MR, y); cx.stroke(); cx.fillText(v, ML - 6, y + 4); }
+  cx.save(); cx.strokeStyle = css('--muted'); cx.setLineDash([4, 3]); cx.beginPath(); cx.moveTo(ML, FR.Y(0)); cx.lineTo(Wd - MR, FR.Y(0)); cx.stroke(); cx.restore();
+  cx.save(); cx.translate(12, MT + (H - MT - MB) / 2); cx.rotate(-Math.PI / 2); cx.textAlign = 'center'; cx.fillText('Ω (eV)', 0, 0); cx.restore();
+  PTS = idx.filter(i => OM[i] <= y1).map(i => ({ i, x: FR.X(S[i].pb + (S[i].kind === 'unit' || S[i].kind === 'step' ? jit(i) : 0)), y: FR.Y(OM[i]) }));
+  const nOff = idx.length - PTS.length;
+  const rank = { unit: 0, step: 1, dot: 2, pool: 3 }; const order = PTS.slice().sort((a, b) => rank[S[a.i].kind] - rank[S[b.i].kind]);
+  for (const p of order) { const k = S[p.i].kind, big = k === 'dot' || k === 'pool'; cx.beginPath(); cx.arc(p.x, p.y, big ? 4 : 2.4, 0, 6.2832);
+    cx.fillStyle = colourOf(p.i); cx.globalAlpha = k === 'unit' && ST.col === 'kind' ? .75 : .95; cx.fill(); cx.globalAlpha = 1;
+    if (big) { cx.strokeStyle = css('--surface'); cx.lineWidth = 1; cx.stroke(); } }
+  const pos = new Map(PTS.map(p => [p.i, p]));
+  // occupied states at this time
+  for (const [k, f] of ST.t === 'c' ? [] : D.times[ST.t].top) { const i = KEYIX.get(k), p = pos.get(i); if (!p || f < .01) continue;
+    cx.strokeStyle = css('--accent'); cx.lineWidth = 2; cx.beginPath(); cx.arc(p.x, p.y, 5 + 9 * Math.sqrt(f), 0, 6.2832); cx.stroke(); }
+  // route
+  const P = ROUTE.path; if (P.length > 1) { cx.strokeStyle = css('--focus'); cx.lineWidth = 2; cx.beginPath(); let started = false;
+    for (let s = 0; s < P.length; s++) { const p = pos.get(P[s]); if (!p) { started = false; continue; } if (started) cx.lineTo(p.x, p.y); else { cx.moveTo(p.x, p.y); started = true; } } cx.stroke();
+    const hi = ROUTE.tops.indexOf(Math.max(...ROUTE.tops)); for (const s of [hi, hi + 1]) { const p = pos.get(P[s]); if (p) { cx.strokeStyle = css('--bad'); cx.lineWidth = 2.4; cx.beginPath(); cx.arc(p.x, p.y, 6.5, 0, 6.2832); cx.stroke(); } }
+    for (const s of P) { const p = pos.get(s); if (p) { cx.fillStyle = css('--focus'); cx.beginPath(); cx.arc(p.x, p.y, 3, 0, 6.2832); cx.fill(); } } }
+  if (ST.sel != null) { const p = pos.get(ST.sel); if (p) { cx.strokeStyle = css('--fg'); cx.lineWidth = 2; cx.beginPath(); cx.arc(p.x, p.y, 8.5, 0, 6.2832); cx.stroke(); } }
+  $('figNote').textContent = `${PTS.length.toLocaleString('en')} states shown${nOff ? ` (${nOff} more lie more than 3 eV above the route, off the top)` : ''}. Unit and step states are spread ±0.25 sideways so they don't hide each other. Blue rings: where the Pb sits at this time (ring size ∝ share). Red rings: the two ends of the route's highest step.`;
+}
+function hit(ev) { const b = cv.getBoundingClientRect(), x = ev.clientX - b.left, y = ev.clientY - b.top; let best = null, d0 = 81;
+  for (const p of PTS) { const d = (p.x - x) ** 2 + (p.y - y) ** 2; if (d < d0) { d0 = d; best = p; } } return best && best.i; }
+const tip = $('tip');
+function tipAt(ev, html) { tip.innerHTML = html; tip.hidden = false; const tb = tip.getBoundingClientRect();
+  tip.style.left = Math.min(innerWidth - tb.width - 8, ev.clientX + 14) + 'px'; tip.style.top = Math.min(innerHeight - tb.height - 8, ev.clientY + 14) + 'px'; }
+const tipHTML = i => { const r = S[i], b = ROUTE.best[i] - OM[ST.start];
+  return `<b>${esc(formula(r))}</b> · ${esc(KINDS[r.kind][0])}<br>${esc(label(r))}, ${r.n} atoms<br>Ω ${fmt(OM[i])} eV` + (Number.isFinite(b) ? `<br>easiest route from start: ${fmt(b)} eV above it` : ''); };
+cv.addEventListener('mousemove', ev => { const i = hit(ev); if (i == null) { tip.hidden = true; return; } tipAt(ev, tipHTML(i)); });
+cv.addEventListener('mouseleave', () => tip.hidden = true);
+cv.addEventListener('click', ev => { const i = hit(ev); if (i != null) select(i); });
+
+/* ---------- route profile */
+const pv = $('prof'), px = pv.getContext('2d'); let PP = [];
+function drawProf() {
+  if (!ROUTE) return;
+  const dpr = devicePixelRatio || 1, Wd = pv.clientWidth, H = pv.clientHeight; pv.width = Math.round(Wd * dpr); pv.height = Math.round(H * dpr);
+  px.setTransform(dpr, 0, 0, dpr, 0, 0); px.clearRect(0, 0, Wd, H); const P = ROUTE.path, T = ROUTE.tops; PP = []; if (P.length < 2) return;
+  const ML = 52, MR = 12, MT = 14, MB = 30, vals = P.map(i => OM[i]).concat(T); let y0 = Math.min(...vals), y1 = Math.max(...vals); const pad = (y1 - y0) * .08 || .2; y0 -= pad; y1 += pad;
+  const X = s => ML + s / (P.length - 1) * (Wd - ML - MR), Y = v => MT + (y1 - v) / (y1 - y0) * (H - MT - MB);
+  px.font = `11px ${css('--body')}`; px.strokeStyle = css('--grid'); px.fillStyle = css('--muted'); px.lineWidth = 1; px.textAlign = 'right';
+  for (const v of niceTicks(y0, y1, 5)) { const y = Y(v); px.beginPath(); px.moveTo(ML, y); px.lineTo(Wd - MR, y); px.stroke(); px.fillText(v, ML - 6, y + 4); }
+  px.textAlign = 'center'; const every = Math.max(1, Math.ceil(P.length / (Wd / 46)));
+  P.forEach((i, s) => { if (s % every === 0 || s === P.length - 1) px.fillText(S[i].pb, X(s), H - MB + 14); }); px.fillText('N_Pb of each stop along the route', ML + (Wd - ML) / 2, H - 4);
+  const hi = T.indexOf(Math.max(...T));
+  for (let s = 0; s < T.length; s++) { px.strokeStyle = s === hi ? css('--bad') : css('--focus'); px.lineWidth = s === hi ? 2.6 : 1.6; px.beginPath();
+    px.moveTo(X(s), Y(OM[P[s]])); px.lineTo(X(s + .5), Y(T[s])); px.lineTo(X(s + 1), Y(OM[P[s + 1]])); px.stroke(); }
+  P.forEach((i, s) => { const p = { i, x: X(s), y: Y(OM[i]) }; PP.push(p); px.fillStyle = ST.sel === i ? css('--fg') : css(KINDS[S[i].kind][1]); px.beginPath(); px.arc(p.x, p.y, ST.sel === i ? 5.5 : 4, 0, 6.2832); px.fill();
+    px.strokeStyle = css('--surface'); px.lineWidth = 1; px.stroke(); });
+  px.fillStyle = css('--bad'); px.textAlign = hi > T.length / 2 ? 'right' : 'left'; px.fillText(`highest step: ${fmt(T[hi] - OM[P[0]])} eV above the start`, X(hi + .5) + (hi > T.length / 2 ? -8 : 8), Math.max(MT + 2, Y(T[hi]) - 8));
+}
+pv.addEventListener('click', ev => { const b = pv.getBoundingClientRect(), x = ev.clientX - b.left; let best = null, d0 = 1e9; for (const p of PP) { const d = Math.abs(p.x - x); if (d < d0) { d0 = d; best = p; } } if (best) select(best.i); });
+pv.addEventListener('mousemove', ev => { const b = pv.getBoundingClientRect(), x = ev.clientX - b.left, y = ev.clientY - b.top; let best = null, d0 = 100; for (const p of PP) { const d = (p.x - x) ** 2 + (p.y - y) ** 2; if (d < d0) { d0 = d; best = p; } } if (best) tipAt(ev, tipHTML(best.i)); else tip.hidden = true; });
+pv.addEventListener('mouseleave', () => tip.hidden = true);
+function profTable() {
+  const P = ROUTE.path, T = ROUTE.tops, o0 = OM[ST.start]; if (!P.length) { $('pNote').textContent = 'No route reaches that target from this start.'; $('pTab').innerHTML = ''; return; }
+  const hi = T.indexOf(Math.max(...T)), r0 = S[P[0]], r1 = S[P[P.length - 1]];
+  $('pTitle').textContent = `Route ${formula(r0)} → ${formula(r1)}`;
+  $('pNote').textContent = `${P.length - 1} steps. Start Ω ${fmt(o0)} eV; the highest step tops out at ${fmt(T[hi])} eV, ${fmt(T[hi] - o0)} eV above the start, between ${formula(S[P[hi]])} and ${formula(S[P[hi + 1]])}. At kT = ${(D.kT * 1000).toFixed(1)} meV that is a factor ${Math.exp((T[hi] - o0) / D.kT).toExponential(1)} on the rate.`;
+  $('pTab').innerHTML = '<tr><th>#</th><th class="l">state</th><th class="l">core (inner) {outer}</th><th class="l">kind</th><th>N_Pb</th><th>Ω (eV)</th><th class="l">step to next</th><th>top (eV)</th><th>top − start</th></tr>' +
+    P.map((i, s) => { const r = S[i], e = s < T.length ? edgeBetween(i, P[s + 1]) : null;
+      return `<tr class="pick${s === hi ? ' hot' : ''}" data-i="${i}"><td>${s}</td><td class="l">${esc(formula(r))}</td><td class="l">${esc(label(r))}</td><td class="l">${esc(KINDS[r.kind][0])}</td><td>${r.pb}</td><td>${fmt(OM[i])}</td><td class="l">${e != null ? esc(stepText(e, i)) : ''}</td><td>${s < T.length ? fmt(T[s]) : ''}</td><td>${s < T.length ? fmt(T[s] - o0) : ''}</td></tr>`; }).join('');
+}
+function edgeBetween(i, j) { let best = null, bt = Infinity; for (const [k, e] of ADJ[i]) if (k === j) { const [a, b, c] = EDGE(e), t = Math.max(OM[a] + wsel(c), OM[b]); if (t < bt) { bt = t; best = e; } } return best; }
+$('pTab').addEventListener('click', ev => { const tr = ev.target.closest('tr[data-i]'); if (tr) select(+tr.dataset.i); });
+
+/* ---------- facts */
+function select(i) { ST.sel = i; drawMap(); drawProf(); facts(i); show(i); }
+function facts(i) {
+  const r = S[i], b = ROUTE.best[i] - OM[ST.start]; $('dTitle').textContent = formula(r);
+  const rows = [['core (inner) {outer}', label(r) + (r.lab && r.pb > 1 ? `: ${r.lab[0]} complete CsPbBr₃ of ${Math.min(r.cs, r.pb)} possible, counted on the as-built cut` : '')], ['kind', KINDS[r.kind][0] + (r.cube ? ', cube' : '') + (r.d ? `, ${r.d} nm` : '') + (r.fam ? `, {${r.fam}} layer` : '')],
+    ['atoms', r.n], ['Ω at this time', `${fmt(OM[i], 3)} eV`], ['route from start', Number.isFinite(b) ? `highest step ${fmt(b)} eV above the start` : 'not reachable'],
+    r.G != null ? ['Ω terms (eV)', `G ${r.G.toFixed(2)}  − N_Cs·μ_CsBr ${(-r.cs * PL.mu[0]).toFixed(2)}  − N_Pb·μ_PbBr₂ ${(-r.pb * PL.mu[1]).toFixed(2)}  + DOPA shell ${(r.NX * PL.site.X).toFixed(2)}  + TOPO shell ${(r.NL * PL.site.L).toFixed(2)}`]
+      : ['pool species', (r.sp || []).map(spName).join(', ') + ' (Ω = −kT ln c)'],
+    r.S != null ? ['surface, sites', `${r.S} Å², ${r.NX} X sites, ${r.NL} L sites`] : null,
+    r.brbr != null ? ['shortest Br–Br / Pb–Pb', `${r.brbr.toFixed(2)} / ${r.pbpb.toFixed(2)} Å`] : null, ['key', r.key]].filter(Boolean);
+  $('facts').innerHTML = rows.map(([a, v]) => `<dt>${esc(a)}</dt><dd>${esc(v)}</dd>`).join('');
+  const nb = ADJ[i].map(([j, e]) => { const [a, bb, c] = EDGE(e); return { j, e, c, add: a === i, t: Math.max(OM[a] + wsel(c), OM[bb]) }; }).filter(x => x.c !== -2).sort((x, y) => x.t - y.t);
+  $('nbrs').innerHTML = nb.length ? nb.slice(0, 60).map(x => `<button class="chip" data-i="${x.j}"><i style="background:${css(KINDS[S[x.j].kind][1])}"></i>${esc(stepText(x.e, i))} → ${esc(formula(S[x.j]))} · Ω ${fmt(OM[x.j])} · top ${fmt(x.t)}</button>`).join('') + (nb.length > 60 ? `<span class="note">and ${nb.length - 60} more</span>` : '') : '<span class="note">none</span>';
+}
+$('nbrs').addEventListener('click', ev => { const b = ev.target.closest('[data-i]'); if (b) select(+b.dataset.i); });
+$('bStart').addEventListener('click', () => { if (ST.sel == null) return; ST.start = ST.sel; refresh(); });
+$('bTo').addEventListener('click', () => { if (ST.sel == null) return; ST.toNode = ST.sel; for (const x of $('cTarget').querySelectorAll('button')) x.setAttribute('aria-pressed', false); refresh(); });
+
+/* ---------- structure viewer (as on the relaxed-map page), one instance per panel */
+const SPEC = [['Cs', '--aCs', 0.62, 1.88], ['Pb', '--aPb', 0.5, 1.19], ['Br', '--aBr', 0.42, 1.96], ['added Br', '--aX', 0.42, 1.96]];
+const SPR = new Map();
+const LAYC = { c: ['core', '--aPb'], i: ['inner (under the surface)', '--kUnit'], a: ['{100} site', '--kStep'], b: ['{110} site', '--kPool'], d: ['{111} site', '--focus'], o: ['open site', '--bad'], x: ['Br (faded)', '--aBr'] };
+const hexrgb = h => { h = h.trim(); if (h.startsWith('rgb')) return h.match(/\d+/g).slice(0, 3).map(Number); h = h.replace('#', ''); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };
+const mix = (a, b, t) => { const x = hexrgb(a), y = hexrgb(b); return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * t)).join(',')})`; };
+function sprite(col) { if (SPR.has(col)) return SPR.get(col); const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(34, 32, 6, 48, 48, 48); gr.addColorStop(0, mix(col, '#ffffff', .55)); gr.addColorStop(.55, col); gr.addColorStop(1, mix(col, '#000000', .45));
+  g.fillStyle = gr; g.beginPath(); g.arc(48, 48, 47, 0, 6.2832); g.fill(); SPR.set(col, c); return c; }
+function pairs(P, Sp, n, cut, test) { const cell = new Map(), out = [], k = (a, b, c) => a + ',' + b + ',' + c;
+  for (let i = 0; i < n; i++) { const key = k(Math.floor(P[3 * i] / cut), Math.floor(P[3 * i + 1] / cut), Math.floor(P[3 * i + 2] / cut)); (cell.get(key) || cell.set(key, []).get(key)).push(i); }
+  for (let i = 0; i < n; i++) { const a = Math.floor(P[3 * i] / cut), b = Math.floor(P[3 * i + 1] / cut), c = Math.floor(P[3 * i + 2] / cut);
+    for (let da = -1; da <= 1; da++) for (let db = -1; db <= 1; db++) for (let dc = -1; dc <= 1; dc++) { const L = cell.get(k(a + da, b + db, c + dc)); if (!L) continue;
+      for (const j of L) { if (j <= i) continue; const dx = P[3 * i] - P[3 * j], dy = P[3 * i + 1] - P[3 * j + 1], dz = P[3 * i + 2] - P[3 * j + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        const t = test(Sp[i], Sp[j], d); if (t) out.push(i, j, t); } } }
+  return out; }
+const CHUNKS = new Map();
+const getChunk = f => { if (!CHUNKS.has(f)) CHUNKS.set(f, fetch(f).then(x => x.json())); return CHUNKS.get(f); };
+async function decode(z, c) {
+  const bin = Uint8Array.from(atob(z), ch => ch.charCodeAt(0));
+  const buf = await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const q = new Int16Array(buf), n = q.length / 3, P = new Float32Array(3 * n), Sp = new Uint8Array(n); let r2 = 0; const c0 = [0, 0, 0];
+  for (let k = 0; k < n; k++) for (let d = 0; d < 3; d++) c0[d] += q[d * n + k] / 100 / n;
+  for (let k = 0; k < n; k++) { for (let d = 0; d < 3; d++) P[3 * k + d] = q[d * n + k] / 100 - c0[d]; r2 = Math.max(r2, P[3 * k] ** 2 + P[3 * k + 1] ** 2 + P[3 * k + 2] ** 2); }
+  let a = 0; c.forEach((m, k) => { for (let t = 0; t < m; t++) Sp[a++] = k; });
+  const isBr = k => k >= 2;
+  const bonds = pairs(P, Sp, n, 3.6, (x, y, d) => (x === 1 && isBr(y) || y === 1 && isBr(x)) && d < 3.6 ? 1 : isBr(x) && isBr(y) && d < 2.9 ? 2 : x === 1 && y === 1 && d < 3.6 ? 3 : 0);
+  return { n, P, Sp, bonds, rmax: Math.sqrt(r2) + 2.5 };
+}
+function makeViewer(p) {          // p: prefix of the element ids (view, species, zoom, cStyle)
+  const vc = $(p + 'view'), vx = vc.getContext('2d'), SHOW = [true, true, true, true];
+  let MODE = 'el', A = null, ROT = [1, 0, 0, 0, 1, 0, 0, 0, 1], ZOOM = 1, STYLE = 'bs', LOADID = 0, RAF = 0;
+  const rotXY = (ax, ay) => { const c1 = Math.cos(ax), s1 = Math.sin(ax), c2 = Math.cos(ay), s2 = Math.sin(ay);
+    const M = [c2, 0, s2, s1 * s2, c1, -s1 * c2, -c1 * s2, s1, c1 * c2], R = ROT, o = new Array(9);
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) o[3 * i + j] = M[3 * i] * R[j] + M[3 * i + 1] * R[3 + j] + M[3 * i + 2] * R[6 + j]; ROT = o; };
+  const resetView = () => { ROT = [1, 0, 0, 0, 1, 0, 0, 0, 1]; rotXY(0.42, -0.55); ZOOM = 1; };
+  const paint = () => { if (RAF) return; RAF = requestAnimationFrame(() => { RAF = 0; draw(); }); };
+  function draw() {
+    const dpr = devicePixelRatio || 1, w = vc.clientWidth, h = vc.clientHeight;
+    if (vc.width !== Math.round(w * dpr) || vc.height !== Math.round(h * dpr)) { vc.width = Math.round(w * dpr); vc.height = Math.round(h * dpr); }
+    vx.setTransform(dpr, 0, 0, dpr, 0, 0); vx.clearRect(0, 0, w, h); if (!A) return;
+    const { n, P, Sp, bonds, rmax } = A, R = ROT, sc = Math.min(w, h) / 2 / rmax * ZOOM, bg = css('--bg'), sf = STYLE === 'sf';
+    const X = new Float32Array(n), Y = new Float32Array(n), Z = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const q = 3 * i; X[i] = w / 2 + sc * (R[0] * P[q] + R[1] * P[q + 1] + R[2] * P[q + 2]); Y[i] = h / 2 - sc * (R[3] * P[q] + R[4] * P[q + 1] + R[5] * P[q + 2]); Z[i] = R[6] * P[q] + R[7] * P[q + 1] + R[8] * P[q + 2]; }
+    const cols = SPEC.map(s => css(s[1])), items = [], lc = Object.fromEntries(Object.entries(LAYC).map(([k, v]) => [k, css(v[1])]));
+    const colOf = i => MODE === 'lay' && A.lay ? lc[A.lay[i]] : cols[Sp[i]];
+    for (let i = 0; i < n; i++) if (SHOW[Sp[i]]) items.push([Z[i], i, -1]);
+    for (let t = 0; t < bonds.length; t += 3) { const i = bonds[t], j = bonds[t + 1], ty = bonds[t + 2]; if (!SHOW[Sp[i]] || !SHOW[Sp[j]]) continue; if (ty === 1 && sf) continue; items.push([(Z[i] + Z[j]) / 2 - .3, i, j, ty]); }
+    items.sort((a, b) => a[0] - b[0]);
+    const fog = z => Math.max(0, Math.min(.55, (rmax - 2.5 - z) / (2 * rmax) * .7)), cBB = css('--bad'), cPP = css('--kPool');
+    for (const it of items) {
+      if (it[2] < 0) { const i = it[1], k = Sp[i], col = mix(colOf(i), bg, fog(Z[i]) + (MODE === 'lay' && A.lay && A.lay[i] === 'x' ? .35 : 0)), rad = Math.max(.9, (sf ? SPEC[k][3] : SPEC[k][2]) * sc); vx.drawImage(sprite(col), X[i] - rad, Y[i] - rad, 2 * rad, 2 * rad); }
+      else { const i = it[1], j = it[2], ty = it[3];
+        if (ty === 1) { const mx = (X[i] + X[j]) / 2, my = (Y[i] + Y[j]) / 2; vx.lineCap = 'round'; vx.lineWidth = Math.max(1, .2 * sc);
+          for (const [a, x0, y0] of [[i, X[i], Y[i]], [j, X[j], Y[j]]]) { vx.strokeStyle = mix(colOf(a), bg, fog(Z[a]) + .1); vx.beginPath(); vx.moveTo(x0, y0); vx.lineTo(mx, my); vx.stroke(); } }
+        else { vx.lineCap = 'round'; vx.lineWidth = Math.max(2.5, .42 * sc); vx.strokeStyle = ty === 2 ? cBB : cPP; vx.beginPath(); vx.moveTo(X[i], Y[i]); vx.lineTo(X[j], Y[j]); vx.stroke(); } } }
+  }
+  let drag = null, pinch = 0; const pts = new Map();
+  vc.addEventListener('pointerdown', ev => { vc.setPointerCapture(ev.pointerId); pts.set(ev.pointerId, [ev.clientX, ev.clientY]); drag = [ev.clientX, ev.clientY]; vc.style.cursor = 'grabbing';
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
+  vc.addEventListener('pointermove', ev => { if (!pts.has(ev.pointerId)) return; pts.set(ev.pointerId, [ev.clientX, ev.clientY]);
+    if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) ZOOM = Math.max(.3, Math.min(14, ZOOM * d / pinch)); pinch = d; paint(); return; }
+    rotXY((ev.clientY - drag[1]) * 0.01, (ev.clientX - drag[0]) * 0.01); drag = [ev.clientX, ev.clientY]; paint(); });
+  const up = ev => { pts.delete(ev.pointerId); pinch = 0; vc.style.cursor = 'grab'; };
+  vc.addEventListener('pointerup', up); vc.addEventListener('pointercancel', up);
+  vc.addEventListener('wheel', ev => { if (!ev.ctrlKey && !ev.metaKey) return; ev.preventDefault(); ZOOM = Math.max(.3, Math.min(14, ZOOM * Math.exp(-ev.deltaY * 0.0015))); paint(); }, { passive: false });
+  vc.addEventListener('keydown', ev => { const k = { ArrowLeft: [0, -.15], ArrowRight: [0, .15], ArrowUp: [-.15, 0], ArrowDown: [.15, 0] }[ev.key]; if (k) { ev.preventDefault(); rotXY(k[0], k[1]); paint(); } });
+  $(p + 'zoom').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; if (b.dataset.z === '0') resetView(); else ZOOM = Math.max(.3, Math.min(14, ZOOM * (b.dataset.z === '+' ? 1.3 : 1 / 1.3))); paint(); });
+  $(p + 'cStyle').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; for (const x of $(p + 'cStyle').querySelectorAll('button')) x.setAttribute('aria-pressed', x === b); STYLE = b.dataset.v; paint(); });
+  $(p + 'species').addEventListener('click', ev => { const b = ev.target.closest('.chip'); if (!b) return; const k = +b.dataset.k; SHOW[k] = !SHOW[k]; b.setAttribute('aria-pressed', SHOW[k]); paint(); });
+ 
+  resetView();
+  return {
+    paint, clearSprites: () => paint(), setMode: m => { MODE = m; paint(); },
+    async load(file, key, field, note) {          // field: 'z' (relaxed) or 'zb' (as built)
+      const id = ++LOADID; $(p + 'vNote').textContent = 'loading…';
+      try { const s = (await getChunk(file))[key]; if (id !== LOADID) return; const a = await decode(s[field], s.c); if (id !== LOADID) return; a.lay = s.L || null; A = a;
+        $(p + 'vNote').textContent = note;
+        $(p + 'species').innerHTML = SPEC.map((sp, k) => s.c[k] ? `<button class="chip" data-k="${k}" aria-pressed="${SHOW[k]}"><i style="background:var(${sp[1]})"></i>${sp[0]} ${s.c[k]}</button>` : '').join('');
+        paint();
+      } catch (e) { if (id === LOADID) $(p + 'vNote').textContent = 'Could not load the structure: ' + e.message; } }
+  };
+}
+const V1 = makeViewer('');
+function show(i) { const r = S[i]; $('vTitle').textContent = formula(r);
+  V1.load(`data/s${String(r.ch).padStart(2, '0')}.json`, r.key, 'z', `${KINDS[r.kind][0]}, relaxed · Ω ${fmt(OM[i])} eV`); }
+
+/* ---------- controls */
+let KEYIX = new Map();
+function seg(id, f) { $(id).addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; for (const x of $(id).querySelectorAll('button')) x.setAttribute('aria-pressed', x === b); f(b.dataset.v); refresh(); }); }
+/* ---------- pool: c_s = exp(-(G_s - N_s.lambda)/kT), Newton on v = lambda/kT for the element balances (as pool.py) */
+const CONC = { cs: 1.3e-4, pb: 5.2e-4, L: 5.2e-3, acid: 4.1, dgm: 0 }, REF = { ...CONC };
+const gOf = s => D.pool.G[s] + (MONO.has(s) ? CONC.dgm : 0);       // the monomer species carry the tunable shift
+let VPOOL = null, PL = null;
+function speciesConc(lam) { const P = D.pool, kT = D.kT; return P.G.map((g, s) => Math.exp(Math.max(-700, Math.min(700, -(gOf(s) - P.N[s].reduce((a, n, e) => a + n * lam[e], 0)) / kT)))); }
+function solvePool(tot) {
+  const P = D.pool, kT = D.kT, U = P.use, m = U.length; let v = VPOOL ? VPOOL.slice() : D.times[0].lam.filter((_, e) => U.includes(e)).map(x => x / kT);
+  for (let it = 0; it < 200; it++) {
+    const lam = [0, 0, 0, 0, 0, 0]; U.forEach((e, k) => lam[e] = v[k] * kT); const c = speciesConc(lam);
+    const free = U.map(e => P.N.reduce((a, Ns, s) => a + Ns[e] * c[s], 0)), r = free.map((f, k) => Math.log(f + 1e-300) - Math.log(tot[k]));
+    if (Math.max(...r.map(Math.abs)) < 1e-10) break;
+    const J = U.map((e, k) => U.map(f => P.N.reduce((a, Ns, s) => a + Ns[e] * Ns[f] * c[s], 0) / (free[k] + 1e-300)));
+    const A = J.map((row, k) => [...row, -r[k]]);                        // Gauss elimination with pivoting
+    for (let i = 0; i < m; i++) { let p = i; for (let k = i + 1; k < m; k++) if (Math.abs(A[k][i]) > Math.abs(A[p][i])) p = k; [A[i], A[p]] = [A[p], A[i]];
+      for (let k = i + 1; k < m; k++) { const f = A[k][i] / A[i][i]; for (let j = i; j <= m; j++) A[k][j] -= f * A[i][j]; } }
+    const dx = new Array(m).fill(0); for (let i = m - 1; i >= 0; i--) { let s = A[i][m]; for (let j = i + 1; j < m; j++) s -= A[i][j] * dx[j]; dx[i] = s / A[i][i]; }
+    const sc = Math.min(1, 1 / Math.max(...dx.map(Math.abs))); v = v.map((x, k) => x + sc * dx[k]);
+  }
+  VPOOL = v; const lam = [0, 0, 0, 0, 0, 0]; U.forEach((e, k) => lam[e] = v[k] * kT); return lam;
+}
+function poolAt(lam) {
+  const P = D.pool, kT = D.kT, c = speciesConc(lam), free = [0, 1].map(e => P.N.reduce((a, Ns, s) => a + Ns[e] * c[s], 0));
+  const cmon = P.mono.reduce((a, s) => a + c[s], 0);
+  const mu = [lam[0] + lam[2], lam[1] + 2 * lam[2]], w = [free[0], free[1], Math.min(free[0], free[1]), cmon].map(f => -kT * Math.log(Math.max(f, 1e-300)));
+  const dmu = { X: lam[3] - P.ref.X, L: lam[4] - P.ref.L }, site = {}, theta = {};
+  for (const s of ['X', 'L']) { const z = -(P.g[s] - dmu[s]) / kT; site[s] = -kT * P.tmax[s] * (Math.max(z, 0) + Math.log1p(Math.exp(-Math.abs(z)))); theta[s] = P.tmax[s] / (1 + Math.exp(-z)); }
+  return { lam, c, free, mu, w, dmu, site, theta, cmon };
+}
+function omegaFrom(pl) { const n = D.n_net, P = D.pool;
+  return S.map((r, i) => i < n ? r.G - r.cs * pl.mu[0] - r.pb * pl.mu[1] + r.NX * pl.site.X + r.NL * pl.site.L
+    : -D.kT * Math.log(Math.max(1e-300, P.node_sp[i - n].reduce((a, s) => a + pl.c[s], 0)))); }
+function setTime() {
+  if (ST.t === 'c') { const lam = solvePool([CONC.cs, CONC.pb, CONC.cs, CONC.L, CONC.acid * CONC.cs]); PL = poolAt(lam); OM = omegaFrom(PL); }
+  else { const T = D.times[ST.t]; OM = T.om; PL = poolAt(T.lam); }
+  W = PL.w;
+  formulaBox();
+}
+const spName = nm => { if (nm === 'Et3PO') return 'TOPO'; let [b, ...ad] = nm.replace('_vacuum_lowest', '').split('_');
+  b = b === 'CsPbBr3' ? 'Cs[PbBr₃]' : /^A\d$/.test(b) ? (b === 'A1' ? 'HDOPA' : `(HDOPA)${sub(b.slice(1))}`) : b.replace(/X(\d*)/, (m, k) => '(DOPA)' + sub(k)).replace(/(Cs|Pb|Br)(\d+)/g, (m, e, k) => e + sub(k));
+  return b + ad.map(a => '·' + (a[0] === 'L' ? 'TOPO' : 'HDOPA') + (a.slice(1) > 1 ? sub(a.slice(1)) : '')).join('') + (nm.includes('vacuum') ? ' (2nd isomer)' : ''); };
+function formulaBox() {
+  const P = D.pool, kT = D.kT, pl = PL, [a, b] = P.fvib, bulk = P.E_bulk_fu + a + b - pl.mu[0] - pl.mu[1];
+  const v = x => `<span class="v">${x}</span>`;
+  $('fBox').innerHTML = `Ω<sub>i</sub> = G<sub>i</sub> − N<sub>Cs</sub>·μ<sub>CsBr</sub> − N<sub>Pb</sub>·μ<sub>PbBr₂</sub> + N<sub>X</sub>·s<sub>DOPA</sub> + N<sub>L</sub>·s<sub>TOPO</sub><br>` +
+    `μ<sub>CsBr</sub> = ${v(pl.mu[0].toFixed(3))} eV, μ<sub>PbBr₂</sub> = ${v(pl.mu[1].toFixed(3))} eV, ` +
+    `s<sub>DOPA</sub> = ${v(fmt(pl.site.X, 3))} eV per CsBr-layer Br site (coverage ${(pl.theta.X * 100).toFixed(0)} %), s<sub>TOPO</sub> = ${v(fmt(pl.site.L, 3))} eV per open Pb site (coverage ${(pl.theta.L * 100).toFixed(0)} %)<br>` +
+    `carrier costs w = −kT ln C: all Cs ${v(fmt(pl.w[0], 3))} eV (${pl.free[0].toExponential(2)} M), all Pb ${v(fmt(pl.w[1], 3))} eV (${pl.free[1].toExponential(2)} M), Cs[PbBr₃] monomer ${v(fmt(pl.w[3], 3))} eV (${pl.cmon.toExponential(2)} M, ${v((100 * pl.cmon / pl.free[0]).toPrecision(2) + ' %')} of the free Cs)<br>` +
+    `delivery: ${ST.pkg === 's' ? '+ CsBr takes the Cs carrier, + PbBr₂ the Pb carrier; no monomer steps' : '+ CsPbBr₃ takes the monomer, + PbBr₂ the Pb carrier, + CsBr ' + (ST.pkg === 'p' ? 'the monomer (monomer in, PbBr₂·TOPO₂ out)' : 'the Cs carrier')}<br>` +
+    `bulk CsPbBr₃ against the pool: ≈ ${v(fmt(bulk, 3))} eV per CsPbBr₃ (negative = the solid is favoured)`;
+  $('fNote').textContent = (ST.t === 'c' ? `Custom flask: Cs-DOPA ${CONC.cs.toExponential(2)} M, PbBr₂ ${CONC.pb.toExponential(2)} M, TOPO ${CONC.L.toExponential(2)} M, DOPA acid ${CONC.acid.toFixed(1)} per Cs; no clusters yet.` : `Pool of the reference run at this time (clusters already hold part of the Cs and Pb).`) +
+    ' G_i = E + G_tr+rot + F_vib(fit) + w_A·S (hexane) is fixed per structure; only the μ, s and w terms change with the conditions. CsBr and PbBr₂ are not species in the flask: they are the units the clusters are counted in. μ_CsBr = λ_Cs + λ_Br is set by whatever holds Cs and Br in the pool (table below).';
+  const ix = nm => P.names.indexOf(nm), muS = nm => gOf(ix(nm)) + kT * Math.log(pl.c[ix(nm)]);
+  const pm = P.mono.slice().sort((x, y) => pl.c[y] - pl.c[x])[0], nmM = P.names[pm], nL = P.N[pm][4], nA = P.N[pm][5];
+  const sumM = muS(nmM) - nL * muS('Et3PO') - (nA ? nA * muS('A1') : 0);
+  const term = (sg, nm, k = 1) => `${sg} ${k > 1 ? k + '·' : ''}μ[${esc(spName(nm))}] ${v(fmt(sg === '−' ? -k * muS(nm) : k * muS(nm), 3))}`;
+  const pkCs = ['CsX_A2', 'CsX_L2', 'CsX_L3'].sort((x, y) => pl.c[ix(y)] - pl.c[ix(x)])[0];
+  const adCs = pkCs === 'CsX_A2' ? ['A2', 1] : ['Et3PO', +pkCs.slice(-1)];
+  const sumCs = muS(pkCs) + muS('PbBr2_L2') - muS('PbBrX_L1') - muS('Et3PO') - (adCs[0] === 'A2' ? muS('A2') : adCs[1] * muS('Et3PO'));
+  $('muBox').innerHTML = `μ<sub>PbBr₂</sub> = μ[PbBr₂·TOPO₂] − 2·μ[TOPO]: ${term('', 'PbBr2_L2')} ${term('−', 'Et3PO', 2)} = ${v((muS('PbBr2_L2') - 2 * muS('Et3PO')).toFixed(3))} eV<br>` +
+    `μ<sub>CsBr</sub> via ${esc(spName(pkCs))} + PbBr₂·TOPO₂ → CsBr(cluster) + PbBr(DOPA)·TOPO + ${adCs[0] === 'A2' ? '(HDOPA)₂' : (adCs[1] + 1) + ' TOPO'}${adCs[0] === 'A2' ? ' + TOPO' : ''}:<br>` +
+    `&nbsp;&nbsp;${term('', pkCs)} ${term('+', 'PbBr2_L2')} ${term('−', 'PbBrX_L1')} ${adCs[0] === 'A2' ? term('−', 'A2') + ' ' + term('−', 'Et3PO') : term('−', 'Et3PO', adCs[1] + 1)} = ${v(sumCs.toFixed(3))} eV<br>` +
+    `μ<sub>CsBr</sub> + μ<sub>PbBr₂</sub> = μ[${esc(spName(nmM))}]${nL ? ` − ${nL > 1 ? nL + '·' : ''}μ[TOPO]` : ''}${nA ? ` − ${nA > 1 ? nA + '·' : ''}μ[HDOPA]` : ''}: ${term('', nmM)}${nL ? ' ' + term('−', 'Et3PO', nL) : ''}${nA ? ' ' + term('−', 'A1', nA) : ''} = ${v(sumM.toFixed(3))} eV (sum of the two above: ${v((pl.mu[0] + pl.mu[1]).toFixed(3))}). The monomer package carries exactly one CsBr and one PbBr₂${CONC.dgm ? `; its free energy is shifted by ${fmt(CONC.dgm, 2)} eV from the computed value` : ''}.<br>` +
+    `Every other species gives the same numbers (the pool is in equilibrium). No cluster of CsBr or PbBr₂ is the reference: the zero is the MACE + D3 energy scale with G<sub>tr+rot</sub>(1 M), F<sub>vib</sub> and hexane solvation on every species.`;
+  const tot = [0, 1, 4].map(e => P.N.reduce((s0, Ns, s) => s0 + Ns[e] * pl.c[s], 0));
+  const rows = P.names.map((nm, s) => ({ nm, c: pl.c[s], f: [0, 1, 4].map((e, k) => P.N[s][e] * pl.c[s] / (tot[k] || 1)) })).filter(r => Math.max(...r.f) > 1e-3 || r.c > 1e-6).sort((x, y) => y.c - x.c);
+  $('spTab').innerHTML = '<tr><th class="l">species</th><th>mol/L</th><th>% of free Cs</th><th>% of free Pb</th><th>% of free TOPO</th></tr>' +
+    rows.map(r => `<tr><td class="l">${esc(spName(r.nm))}</td><td>${r.c.toExponential(2)}</td>${r.f.map(x => `<td>${x > 5e-4 ? (x * 100).toFixed(1) : ''}</td>`).join('')}</tr>`).join('');
+}
+function sliders() { $('sCs').value = Math.log10(CONC.cs); $('sPb').value = Math.log10(CONC.pb); $('sL').value = Math.log10(CONC.L); $('sA').value = CONC.acid; $('sM').value = CONC.dgm; outs(); }
+function outs() { $('oCs').textContent = CONC.cs.toExponential(2); $('oPb').textContent = CONC.pb.toExponential(2); $('oL').textContent = CONC.L.toExponential(2); $('oA').textContent = CONC.acid.toFixed(1); $('oM').textContent = CONC.dgm ? fmt(CONC.dgm, 2) : '0 (computed)'; }
+let deb = 0;
+for (const [id, k, lin] of [['sCs', 'cs'], ['sPb', 'pb'], ['sL', 'L'], ['sA', 'acid', 1], ['sM', 'dgm', 1]]) $(id).addEventListener('input', ev => {
+  CONC[k] = lin ? +ev.target.value : 10 ** +ev.target.value; outs(); ST.t = 'c';
+  for (const x of $('cT').querySelectorAll('button')) x.setAttribute('aria-pressed', x.dataset.v === 'c');
+  clearTimeout(deb); deb = setTimeout(refresh, 40); });
+$('bRef').addEventListener('click', () => { Object.assign(CONC, REF); sliders(); ST.t = 'c'; for (const x of $('cT').querySelectorAll('button')) x.setAttribute('aria-pressed', x.dataset.v === 'c'); refresh(); });
+function summary() { const o0 = OM[ST.start], top = ROUTE.tops.length ? Math.max(...ROUTE.tops) : NaN, hi = top - o0;
+  const tail = [[fmt(OM[ST.start]), `Ω of the start, ${formula(S[ST.start])} (eV)`], [fmt(top), 'highest route step, absolute Ω (eV)'], [fmt(hi), 'highest route step above the start (eV)', true]];
+  let head;
+  if (ST.t === 'c') head = [['custom', 'flask, t = 0'], [PL.free[0].toExponential(1) + ' M', 'free Cs'], [PL.free[1].toExponential(1) + ' M', 'free Pb']];
+  else { const T = D.times[ST.t], sh = T.top.find(x => KEYIX.get(x[0]) === ST.start);
+    head = [[`${T.t < 1e-9 ? '0' : T.t < 1 ? (T.t * 1000).toPrecision(2) + ' ms' : T.t.toPrecision(2) + ' s'}`, 'time in the run'], [T.pb_mean.toFixed(1), 'mean N_Pb of the clusters'],
+      [(T.Cs_in_dots * 100).toFixed(0) + ' % / ' + (T.Pb_in_dots * 100).toFixed(0) + ' %', 'of the Cs / Pb in clusters'], [sh ? (sh[1] * 100).toFixed(0) + ' %' : '–', 'of the cluster Pb in the start state']]; }
+  $('summary').innerHTML = head.concat(tail).map(([v, t, hot]) => `<div><b${hot ? ' class="hot"' : ''}>${esc(v)}</b><span>${esc(t)}</span></div>`).join(''); }
+function legend() { $('legend').innerHTML = ST.col === 'kind'
+  ? Object.entries(KINDS).map(([k, [t, v]]) => `<span class="key"><i style="background:var(${v})"></i>${t}</span>`).join('') + '<span class="key"><i style="background:var(--focus)"></i>easiest route</span>'
+  : `<span class="cbar">0 <i style="background:linear-gradient(90deg,${[0, .25, .5, .75, 1].map(seq).join(',')})"></i> ≥ 1.5 eV</span> height of the easiest route from the start to each state (its highest step above the start's Ω)`; }
+function refresh() { setTime(); route(); legend(); summary(); drawMap(); drawProf(); profTable(); if (ST.sel != null) facts(ST.sel); if (DOTS.length) { drawDots(); wTable(); drawShape(); sTable(); if (WSEL) wFacts(WSEL); } }
+new ResizeObserver(() => drawMap()).observe($('figBox')); new ResizeObserver(() => drawProf()).observe($('profBox'));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { SPR.clear(); refresh(); V1.paint(); if (typeof V2 !== 'undefined') { V2.paint(); drawDots(); } });
+
+/* ---------- Wulff dots */
+let DOTS = [], WSEL = null, WPTS = [], WFIELD = 'z';
+const WS = { view: 'sc', y: 'sig', x: 'pb', col: 'term', hide: false, net: false };
+const V2 = makeViewer('w');
+const TERMC = { csbr: ['CsBr outer layer (n > 0)', '--kStep'], pbbr: ['PbBr₂ outer layer (k > 0)', '--focus'], even: ['N_Cs = N_Pb', '--muted'] };
+const CENC = { Cs: ['Cs-centred', '--aCs'], Pb: ['Pb-centred', '--aPb'] };
+const MAINC = { '100': ['{100} main', '--kStep'], '110': ['{110} main', '--kPool'], '111': ['{111} main', '--focus'] };
+const dterm = r => r.nn > 0 ? 'csbr' : r.k > 0 ? 'pbbr' : 'even';
+const eshare = r => r.close1 / Math.max(1, r.corner1 + r.close1);
+const dgBulk = () => D.pool.E_bulk_fu + D.pool.fvib[0] + D.pool.fvib[1] - PL.mu[0] - PL.mu[1];
+const domega = r => r.G - r.cs * PL.mu[0] - r.pb * PL.mu[1] + r.NX * PL.site.X + r.NL * PL.site.L;
+function wq(r, y = WS.y) { const o = domega(r); return y === 'om' ? o : y === 'pm' ? o / r.m : 1000 * (o - r.m * dgBulk()) / r.S; }
+const WYL = { om: 'Ω (eV)', pm: 'Ω / m (eV per CsPbBr₃)', sig: 'σ = (Ω − m Δg_bulk)/S (meV/Å²)' };
+const ratio = r => (r.nn - r.k) / Math.pow(r.m, 2 / 3);
+const wvis = r => (!WS.hide || eshare(r) <= .1) && (!WS.net || r.net);
+function qRange(R) { const v = R.map(r => wq(r)).sort((a, b) => a - b); return [v[Math.floor(.05 * (v.length - 1))], v[Math.floor(.95 * (v.length - 1))]]; }
+function wColour(r, lo, hi) {
+  if (WS.col === 'term') return css(TERMC[dterm(r)][1]); if (WS.col === 'cen') return css(CENC[r.cen][1]);
+  if (WS.col === 'main') return css(MAINC[r.main][1]); if (WS.col === 'es') return seq(eshare(r) / .4); if (WS.col === 'core') return seq(coreShare(r) / .7);
+  return seq((wq(r) - lo) / (hi - lo || 1)); }
+const wcv = $('wmap'), wcx = wcv.getContext('2d');
+function drawDots() {
+  const dpr = devicePixelRatio || 1, Wd = wcv.clientWidth, H = wcv.clientHeight; wcv.width = Math.round(Wd * dpr); wcv.height = Math.round(H * dpr);
+  wcx.setTransform(dpr, 0, 0, dpr, 0, 0); wcx.clearRect(0, 0, Wd, H); if (!DOTS.length || !PL) return;
+  const R = DOTS.filter(wvis); if (!R.length) return; const [lo, hi] = qRange(R);
+  const narrow = Wd < 520, ML = narrow ? 46 : 62, MR = 12, MT = 12, MB = 38;
+  let xs, ys, xl, yl, fx = v => v, xt;
+  if (WS.view === 'sc') { xs = R.map(r => WS.x === 'pb' ? r.pb : ratio(r)); ys = R.map(r => wq(r)); xl = WS.x === 'pb' ? 'N_Pb (square-root scale)' : '(n − k) / m^⅔  (CsBr excess > 0, PbBr₂ excess < 0)'; yl = WYL[WS.y];
+    if (WS.x === 'pb') { fx = v => Math.sqrt(v); xt = [1, 8, 27, 64, 125, 216, 343, 512].filter(v => v <= Math.max(...xs)); } }
+  else { xs = R.map(r => r.m); ys = R.map(r => r.nn - r.k); xl = 'm = min(N_Cs, N_Pb) (square-root scale)'; yl = 'n − k (CsBr excess up, PbBr₂ excess down)'; fx = v => Math.sqrt(Math.max(v, 0)); xt = [1, 8, 27, 64, 125, 216, 343, 512].filter(v => v <= Math.max(...xs)); }
+  let x0 = Math.min(...xs.map(fx)), x1 = Math.max(...xs.map(fx)), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  if (WS.view === 'sc' && WS.y !== 'om') { const s = ys.slice().sort((a, b) => a - b); y0 = s[Math.floor(.01 * (s.length - 1))]; y1 = s[Math.floor(.99 * (s.length - 1))]; }
+  const px = (x1 - x0) * .03 || 1, py = (y1 - y0) * .05 || 1; x0 -= px; x1 += px; y0 -= py; y1 += py;
+  const X = v => ML + (fx(v) - x0) / (x1 - x0) * (Wd - ML - MR), Y = v => MT + (y1 - v) / (y1 - y0) * (H - MT - MB);
+  wcx.font = `11px ${css('--body')}`; wcx.strokeStyle = css('--grid'); wcx.fillStyle = css('--muted'); wcx.lineWidth = 1; wcx.textAlign = 'center';
+  for (const v of xt || niceTicks(Math.min(...xs), Math.max(...xs), narrow ? 5 : 9)) { const x = X(v); wcx.beginPath(); wcx.moveTo(x, MT); wcx.lineTo(x, H - MB); wcx.stroke(); wcx.fillText(v, x, H - MB + 14); }
+  wcx.fillText(xl, ML + (Wd - ML) / 2, H - 6); wcx.textAlign = 'right';
+  for (const v of niceTicks(y0, y1, narrow ? 5 : 8)) { const y = Y(v); wcx.beginPath(); wcx.moveTo(ML, y); wcx.lineTo(Wd - MR, y); wcx.stroke(); wcx.fillText(v, ML - 6, y + 4); }
+  wcx.save(); wcx.strokeStyle = css('--muted'); wcx.setLineDash([4, 3]); wcx.beginPath(); wcx.moveTo(ML, Y(0)); wcx.lineTo(Wd - MR, Y(0)); wcx.stroke(); wcx.restore();
+  wcx.save(); wcx.translate(12, MT + (H - MT - MB) / 2); wcx.rotate(-Math.PI / 2); wcx.textAlign = 'center'; wcx.fillText(yl, 0, 0); wcx.restore();
+  WPTS = R.map((r, i) => ({ r, x: X(xs[i]), y: Y(ys[i]) })).filter(p => p.y >= MT - 4 && p.y <= H - MB + 4);
+  const order = WS.view === 'mk' ? WPTS.slice().sort((a, b) => wq(b.r) - wq(a.r)) : WPTS;
+  for (const p of order) { wcx.beginPath(); wcx.arc(p.x, p.y, p.r.cube ? 4.6 : 3.4, 0, 6.2832); wcx.fillStyle = WS.view === 'mk' && WS.col !== 'q' && WS.col !== 'es' && WS.col !== 'core' ? seq((wq(p.r) - lo) / (hi - lo || 1)) : wColour(p.r, lo, hi); wcx.fill();
+    if (p.r.cube) { wcx.strokeStyle = css('--fg'); wcx.lineWidth = 1.2; wcx.stroke(); } if (eshare(p.r) > .1 && WS.col !== 'es') { wcx.strokeStyle = css('--bad'); wcx.lineWidth = 1.4; wcx.beginPath(); wcx.arc(p.x, p.y, 5.6, 0, 6.2832); wcx.stroke(); } }
+  if (WSEL) { const p = WPTS.find(p => p.r === WSEL); if (p) { wcx.strokeStyle = css('--fg'); wcx.lineWidth = 2; wcx.beginPath(); wcx.arc(p.x, p.y, 8.5, 0, 6.2832); wcx.stroke(); } }
+  const cb = (a, b, t) => `<span class="cbar">${a} <i style="background:linear-gradient(90deg,${[0, .25, .5, .75, 1].map(seq).join(',')})"></i> ${b}</span> ${t}`;
+  const leg = WS.col === 'core' ? cb('0', '≥ 70 %', 'core share: complete CsPbBr₃ units of the as-built cut over min(N_Cs, N_Pb); the rest is inner and outer shell') : WS.view === 'mk' && WS.col !== 'es' ? cb(fmt(lo), fmt(hi), WYL[WS.y] + ' (5–95 % range)') : WS.col === 'term' ? Object.values(TERMC).map(([t, v]) => `<span class="key"><i style="background:var(${v})"></i>${t}</span>`).join('')
+    : WS.col === 'cen' ? Object.values(CENC).map(([t, v]) => `<span class="key"><i style="background:var(${v})"></i>${t}</span>`).join('') : WS.col === 'main' ? Object.values(MAINC).map(([t, v]) => `<span class="key"><i style="background:var(${v})"></i>${t}</span>`).join('')
+    : WS.col === 'es' ? cb('0', '≥ 40 %', 'share of Pb–Pb links that are edge or face sharing after relaxation (0 in every as-built cut)') : cb(fmt(lo), fmt(hi), WYL[WS.y] + ' (5–95 % range)');
+  $('wLeg').innerHTML = leg + '<span class="key"><i style="background:transparent;border:1.4px solid var(--bad)"></i>rearranged: &gt; 10 % edge sharing</span><span class="key"><i style="background:transparent;border:1.2px solid var(--fg)"></i>cube</span>';
+  $('wXc').hidden = WS.view !== 'sc';
+  $('wNote').textContent = `${WPTS.length} dots shown. Δg_bulk = ${fmt(dgBulk(), 3)} eV per CsPbBr₃ at these conditions. σ is what is left after the m CsPbBr₃ units are paid at the bulk price: the surface plus the k PbBr₂ or n CsBr outer units, per Å² of the dot's surface.` + (WS.view === 'mk' ? ' Colour: the quantity; points drawn highest first so the lowest stay on top.' : '');
+}
+function wTable() {
+  const R = DOTS.filter(r => wvis(r) && r.pb >= 27), med = a => { if (!a.length) return NaN; const s = a.slice().sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+  const pct = (a, p) => { if (!a.length) return NaN; const s = a.slice().sort((x, y) => x - y); return s[Math.floor(p * (s.length - 1))]; };
+  const groups = [['CsBr outer, Cs-centred', r => r.nn > 0 && r.cen === 'Cs'], ['CsBr outer, Pb-centred', r => r.nn > 0 && r.cen === 'Pb'], ['PbBr₂ outer, Cs-centred', r => r.k > 0 && r.cen === 'Cs'], ['PbBr₂ outer, Pb-centred', r => r.k > 0 && r.cen === 'Pb'],
+    ['(n − k)/m^⅔ ≥ 2: complete CsBr layer', r => ratio(r) >= 2], ['0.3 to 2: partial CsBr layer', r => ratio(r) >= .3 && ratio(r) < 2], ['−0.3 to 0.3: mixed', r => Math.abs(ratio(r)) < .3], ['−2 to −0.3: partial PbBr₂ layer', r => ratio(r) > -2 && ratio(r) <= -.3], ['≤ −2: complete PbBr₂ layer', r => ratio(r) <= -2],
+    ['{100} main facet', r => r.main === '100'], ['{110} main facet', r => r.main === '110'], ['{111} main facet', r => r.main === '111'], ['cubes', r => r.cube], ['core share < 35 %', r => coreShare(r) < .35], ['core share 35–55 %', r => coreShare(r) >= .35 && coreShare(r) < .55], ['core share ≥ 55 %', r => coreShare(r) >= .55]];
+  $('wTab').innerHTML = `<tr><th class="l">dots with ≥ 27 Pb</th><th>n</th><th>σ median</th><th>σ lowest 10 %</th><th>Ω/m median</th><th>edge sharing median</th><th>core share median</th></tr>` +
+    groups.map(([t, f]) => { const g = R.filter(f), s = g.map(r => wq(r, 'sig')); return `<tr><td class="l">${t}</td><td>${g.length}</td><td>${fmt(med(s))}</td><td>${fmt(pct(s, .1))}</td><td>${fmt(med(g.map(r => wq(r, 'pm'))), 3)}</td><td>${g.length ? (med(g.map(eshare)) * 100).toFixed(0) + ' %' : ''}</td><td>${g.length ? (med(g.map(coreShare)) * 100).toFixed(0) + ' %' : ''}</td></tr>`; }).join('') +
+    `<tr><td class="l" colspan="7" style="white-space:normal;color:var(--muted)">σ in meV/Å² at the conditions above. (n − k)/m^⅔ counts the outer units per surface unit: about +3 for a complete CsBr shell on a cube, −3 for a complete PbBr₂ shell.</td></tr>`;
+}
+function wSelect(r) { WSEL = r; drawDots(); drawShape(); wFacts(r); wShow(); }
+function wShow() { const r = WSEL; if (!r) return; $('wvTitle').textContent = `${formula(r)} = ${label(r)}`;
+  V2.load(`data/d${String(r.ch).padStart(2, '0')}.json`, r.key, WFIELD, WFIELD === 'z' ? `relaxed · Ω ${fmt(domega(r))} eV` : `as built: QD_builder cut ${r.cut}, ${r.cen}-centred, carve ${r.carve}${r.xa ? `; ${r.xa} added Br (green)` : ''}`); }
+function wFacts(r) {
+  $('wdTitle').textContent = label(r); const cn = o => Object.entries(o).filter(([, v]) => v).map(([k, v]) => `${v}×${k}`).join(', ');
+  const cn1 = {}; r.pbcn1.forEach((v, k) => { if (v) cn1[k] = v; });
+  const rows = [['composition', `${formula(r)}, ${r.n} atoms, ${r.d} nm`], ['core (inner) {outer}', `${label(r)}: ${r.lab[0]} complete CsPbBr₃ units of ${Math.min(r.cs, r.pb)} possible (core share ${(coreShare(r) * 100).toFixed(0)} %), counted on the as-built cut`], ['builder', `cut ${r.cut}, ${r.cen}-centred, carve ${r.carve}, main facet {${r.main}}${r.cube ? ', cube' : ''}`],
+    ['Ω', `${fmt(domega(r), 3)} eV`], ['Ω / m', `${fmt(wq(r, 'pm'), 3)} eV per CsPbBr₃`], ['σ', `${fmt(wq(r, 'sig'), 2)} meV/Å² (S ${r.S} Å²)`], ['(n − k)/m^⅔', ratio(r).toFixed(2)],
+    ['Ω terms (eV)', `G ${r.G.toFixed(2)}  − N_Cs·μ_CsBr ${(-r.cs * PL.mu[0]).toFixed(2)}  − N_Pb·μ_PbBr₂ ${(-r.pb * PL.mu[1]).toFixed(2)}  + DOPA ${(r.NX * PL.site.X).toFixed(2)} (${r.NX} sites)  + TOPO ${(r.NL * PL.site.L).toFixed(2)} (${r.NL} sites)`],
+    ['envelope planes', `{100} ${pc0(r.fh[0])}, {110} ${pc0(r.fh[1])}, {111} ${pc0(r.fh[2])}, other ${pc0(r.fh[3])} of the hull area of the outer ${r.out} cations`],
+    ['surface sites (outer ' + r.out + ')', `{100} ${r.sites[0]}, {110} ${r.sites[1]}, {111} ${r.sites[2]}, open ${r.sites[3]}; area shares ${r.fa.map((v, k) => FNAME[k] + ' ' + (100 * v).toFixed(0) + ' %').join(', ')}`],
+    ['displacement by layer', `core ${r.rms_core ?? '–'} Å, inner ${r.rms_inner ?? '–'} Å, surface ${r.rms_surf ?? '–'} Å (by facet: ${['{100}', '{110}', '{111}', 'open'].map((t, k) => r.rms_f[k] != null ? t + ' ' + r.rms_f[k] : null).filter(Boolean).join(', ')}), Br ${r.rms_x ?? '–'} Å`],
+    ['Pb–Br count per Pb (< 3.6 Å)', `as built ${cn(r.pbcn0)}; relaxed ${cn(cn1)}`],
+    ['Pb–Pb links via Br', `as built ${r.corner0} corner, ${r.close0} edge/face; relaxed ${r.corner1} corner, ${r.close1} edge/face (${(eshare(r) * 100).toFixed(0)} %)`],
+    ['moved from the cut', `after the best fit with contraction ${((1 - r.scale) * 100).toFixed(1)} %: rms Pb ${r.rmsPb} Å, Cs ${r.rmsCs} Å, all ${r.rms} Å; ${r.movPb} of ${r.pb} Pb moved > 1 Å`],
+    ['shortest Br–Br / Pb–Pb', `${r.brbr.toFixed(2)} / ${r.pbpb.toFixed(2)} Å`], ['in the network', r.net ? 'yes' : 'no'], ['key', r.key]];
+  $('wFacts').innerHTML = rows.map(([a, v]) => `<dt>${esc(a)}</dt><dd>${esc(v)}</dd>`).join('');
+}
+function whit(ev) { const b = wcv.getBoundingClientRect(), x = ev.clientX - b.left, y = ev.clientY - b.top; let best = null, d0 = 81; for (const p of WPTS) { const d = (p.x - x) ** 2 + (p.y - y) ** 2; if (d < d0) { d0 = d; best = p; } } return best && best.r; }
+wcv.addEventListener('mousemove', ev => { const r = whit(ev); if (!r) { tip.hidden = true; return; }
+  tipAt(ev, `<b>${esc(formula(r))}</b> · ${r.cen}-centred, {${r.main}}${r.cube ? ', cube' : ''}<br>${esc(label(r))}, ${r.d} nm<br>Ω ${fmt(domega(r))} eV · σ ${fmt(wq(r, 'sig'))} meV/Å²<br>edge sharing ${(eshare(r) * 100).toFixed(0)} %, rms Pb ${r.rmsPb} Å`); });
+wcv.addEventListener('mouseleave', () => tip.hidden = true);
+wcv.addEventListener('click', ev => { const r = whit(ev); if (r) wSelect(r); });
+function wseg(id, k) { $(id).addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; for (const x of $(id).querySelectorAll('button')) x.setAttribute('aria-pressed', x === b); WS[k] = b.dataset.v; drawDots(); wTable(); if (WSEL) wFacts(WSEL); }); }
+wseg('wView', 'view'); wseg('wY', 'y'); wseg('wX', 'x'); wseg('wC', 'col');
+for (const [id, k] of [['wHide', 'hide'], ['wNet', 'net']]) $(id).addEventListener('click', () => { WS[k] = !WS[k]; $(id).setAttribute('aria-pressed', WS[k]); drawDots(); wTable(); drawShape(); sTable(); });
+$('wBuilt').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; for (const x of $('wBuilt').querySelectorAll('button')) x.setAttribute('aria-pressed', x === b); WFIELD = b.dataset.v; wShow(); });
+new ResizeObserver(() => drawDots()).observe($('wBox'));
+
+/* ---------- shape: core, shells, facets */
+let SREF = null, SPTS = [];
+const SS = { view: 'tri', y: 'surf', col: 'mix', basis: 'hull' };
+const norm3 = v => { const t = v[0] + v[1] + v[2]; return t > 0 ? [v[0] / t, v[1] / t, v[2] / t] : [1 / 3, 1 / 3, 1 / 3]; };
+const fsh = r => SS.basis === 'hull' ? norm3(r.fh) : r.fa;          // facet shares used by the plot
+const refFs = q => SS.basis === 'hull' ? norm3(q.slice(7, 10)) : q.slice(4, 7);
+const FACC = ['--kStep', '--kPool', '--focus'], FNAME = ['{100}', '{110}', '{111}'];
+const fmix = fa => { const c = FACC.map(v => hexrgb(css(v))); return `rgb(${[0, 1, 2].map(i => Math.round(fa[0] * c[0][i] + fa[1] * c[1][i] + fa[2] * c[2][i])).join(',')})`; };
+const coreFrac = r => r.lab[0] / (r.cs + r.pb - r.lab[0]);
+const domF = r => { const v = SS.basis === 'hull' ? r.fh : r.fa; return v.indexOf(Math.max(...v)); };
+const sY = (r, y = SS.y) => ({ surf: r.rms_surf, inner: r.rms_inner, core: r.rms_core, x: r.rms_x })[y];
+const SYL = { surf: 'rms displacement of the surface sites (Å)', inner: 'rms displacement of the inner cations (Å)', core: 'rms displacement of the core cations (Å)', x: 'rms displacement of Br (Å)' };
+const triXY = fa => [fa[1] + fa[2] / 2, fa[2] * Math.sqrt(3) / 2];
+function drawShape() {
+  const cv2 = $('smap'), g = cv2.getContext('2d'), dpr = devicePixelRatio || 1, Wd = cv2.clientWidth, H = cv2.clientHeight;
+  cv2.width = Math.round(Wd * dpr); cv2.height = Math.round(H * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, Wd, H);
+  if (!DOTS.length || !SREF || !PL) return;
+  const R = DOTS.filter(r => wvis(r) && r.fa && (SS.view !== 'disp' || sY(r) != null)); const narrow = Wd < 520;
+  const sig = R.map(r => wq(r, 'sig')).sort((a, b) => a - b), slo = sig[Math.floor(.05 * (sig.length - 1))], shi = sig[Math.floor(.95 * (sig.length - 1))];
+  const colr = r => SS.col === 'mix' ? fmix(fsh(r)) : SS.col === 'main' ? css(MAINC[r.main][1]) : SS.col === 'out' ? css(r.out === 'CsBr' ? '--kStep' : '--focus')
+    : SS.col === 'sig' ? seq((wq(r, 'sig') - slo) / (shi - slo || 1)) : seq(r.rms_surf / 1.6);
+  g.font = `11px ${css('--body')}`; g.lineWidth = 1;
+  const refs = [];                                   // [kind, fa, x, y]
+  const marker = (kind, x, y, sz) => { g.beginPath(); if (kind === '100') g.rect(x - sz, y - sz, 2 * sz, 2 * sz);
+    else if (kind === '110') { g.moveTo(x, y - sz * 1.3); g.lineTo(x + sz * 1.3, y); g.lineTo(x, y + sz * 1.3); g.lineTo(x - sz * 1.3, y); g.closePath(); }
+    else { g.moveTo(x, y - sz * 1.3); g.lineTo(x + sz * 1.2, y + sz * .8); g.lineTo(x - sz * 1.2, y + sz * .8); g.closePath(); } };
+  let X, Y, pts;
+  if (SS.view === 'tri') {
+    const side = Math.min(Wd - 80, (H - 50) * 2 / Math.sqrt(3)), x0 = (Wd - side) / 2, yb = H - 30;
+    X = fa => x0 + triXY(fa)[0] * side; Y = fa => yb - triXY(fa)[1] * side;
+    g.strokeStyle = css('--grid'); for (let t = .2; t < 1; t += .2) for (const [a, b] of [[[t, 1 - t, 0], [t, 0, 1 - t]], [[1 - t, t, 0], [0, t, 1 - t]], [[1 - t, 0, t], [0, 1 - t, t]]]) { g.beginPath(); g.moveTo(X(a), Y(a)); g.lineTo(X(b), Y(b)); g.stroke(); }
+    g.strokeStyle = css('--muted'); g.beginPath(); for (const v of [[1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 0, 0]]) g.lineTo(X(v), Y(v)); g.stroke();
+    g.fillStyle = css('--fg'); g.textAlign = 'center'; g.fillText('all {100}', X([1, 0, 0]), yb + 16); g.fillText('all {110}', X([0, 1, 0]), yb + 16); g.fillText('all {111}', X([0, 0, 1]), Y([0, 0, 1]) - 8);
+    g.fillStyle = css('--muted'); g.textAlign = 'left'; g.fillText('area share of the surface sites', 8, 14);
+    pts = R.map(r => ({ r, x: X(fsh(r)), y: Y(fsh(r)) }));
+    for (const [k, v] of Object.entries(SREF)) { if (!k.includes('_CsBr_')) continue; for (const q of v) if (q[0] >= 8) refs.push([k.slice(0, 3), refFs(q), X(refFs(q)), Y(refFs(q))]); }
+  } else {
+    const ML = narrow ? 46 : 62, MR = 12, MT = 12, MB = 38, xs = R.map(r => SS.view === 'core' ? r.cs + r.pb : r.pb);
+    const fx = SS.view === 'core' ? v => Math.cbrt(v) : v => Math.sqrt(v), xmax = Math.max(...xs);
+    const ys = R.map(r => SS.view === 'core' ? coreFrac(r) : sY(r)), y0 = 0, y1 = SS.view === 'core' ? Math.max(.5, ...ys) * 1.05 : Math.min(Math.max(...ys), 3.5) * 1.05;
+    const x0 = fx(SS.view === 'core' ? 8 : 1) * .9, x1 = fx(xmax) * 1.03;
+    X = v => ML + (fx(v) - x0) / (x1 - x0) * (Wd - ML - MR); Y = v => MT + (y1 - Math.min(v, y1)) / (y1 - y0) * (H - MT - MB);
+    g.strokeStyle = css('--grid'); g.fillStyle = css('--muted'); g.textAlign = 'center';
+    for (const v of (SS.view === 'core' ? [10, 30, 100, 300, 1000, 2000] : [1, 8, 27, 64, 125, 216, 343, 512, 1000]).filter(v => v <= xmax * 1.1)) { const x = X(v); g.beginPath(); g.moveTo(x, MT); g.lineTo(x, H - MB); g.stroke(); g.fillText(v, x, H - MB + 14); }
+    g.fillText(SS.view === 'core' ? 'N_Cs + N_Pb (cube-root scale, ∝ diameter)' : 'N_Pb (square-root scale)', ML + (Wd - ML) / 2, H - 6); g.textAlign = 'right';
+    for (const v of niceTicks(y0, y1, narrow ? 5 : 8)) { const y = Y(v); g.beginPath(); g.moveTo(ML, y); g.lineTo(Wd - MR, y); g.stroke(); g.fillText(v, ML - 6, y + 4); }
+    g.save(); g.translate(12, MT + (H - MT - MB) / 2); g.rotate(-Math.PI / 2); g.textAlign = 'center';
+    g.fillText(SS.view === 'core' ? 'core fraction c / (c + inner + outer units)' : SYL[SS.y], 0, 0); g.restore();
+    pts = R.map((r, i) => ({ r, x: X(xs[i]), y: Y(ys[i]) }));
+    if (SS.view === 'core') for (const kind of ['100', '110', '111']) for (const out of ['CsBr', 'PbBr2']) for (const cen of ['Pb', 'Cs']) {
+      const L = SREF[`${kind}_${out}_${cen}`].filter(q => q[2] > 0);
+      g.strokeStyle = css(FACC[['100', '110', '111'].indexOf(kind)]); g.lineWidth = 1.5; g.setLineDash(out === 'CsBr' ? [] : [5, 4]); g.beginPath();
+      L.forEach((q, k) => { const x = X(q[0] + q[1]), y = Y(q[2] / q[3]); k ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); g.setLineDash([]);
+      if (out === 'CsBr') for (const q of L) refs.push([kind, q.slice(4), X(q[0] + q[1]), Y(q[2] / q[3])]); }
+  }
+  SPTS = pts;
+  for (const p of pts) { g.beginPath(); g.arc(p.x, p.y, p.r.cube ? 4.4 : 3.3, 0, 6.2832); g.fillStyle = colr(p.r); g.globalAlpha = .85; g.fill(); g.globalAlpha = 1;
+    if (eshare(p.r) > .1) { g.strokeStyle = css('--bad'); g.lineWidth = 1.3; g.beginPath(); g.arc(p.x, p.y, 5.6, 0, 6.2832); g.stroke(); } }
+  for (const [k, , x, y] of refs) { marker(k, x, y, 5); g.strokeStyle = css('--fg'); g.lineWidth = 1.6; g.stroke(); }
+  if (WSEL) { const p = pts.find(p => p.r === WSEL); if (p) { g.strokeStyle = css('--fg'); g.lineWidth = 2; g.beginPath(); g.arc(p.x, p.y, 8.5, 0, 6.2832); g.stroke(); } }
+  const cb = (a, b, t) => `<span class="cbar">${a} <i style="background:linear-gradient(90deg,${[0, .25, .5, .75, 1].map(seq).join(',')})"></i> ${b}</span> ${t}`;
+  $('sLeg').innerHTML = (SS.col === 'mix' ? FNAME.map((t, k) => `<span class="key"><i style="background:var(${FACC[k]})"></i>${t} (colour mixed by share)</span>`).join('')
+    : SS.col === 'main' ? Object.values(MAINC).map(([t, v]) => `<span class="key"><i style="background:var(${v})"></i>builder ${t}</span>`).join('')
+    : SS.col === 'out' ? '<span class="key"><i style="background:var(--kStep)"></i>CsBr outside</span><span class="key"><i style="background:var(--focus)"></i>PbBr₂ outside</span>'
+    : SS.col === 'sig' ? cb(fmt(slo), fmt(shi), 'σ (meV/Å², 5–95 %)') : cb('0', '≥ 1.6 Å', 'rms displacement of the surface sites'))
+    + '<span class="key">□ ◇ △ ideal cube, rhombic dodecahedron, octahedron (CsBr outside' + (SS.view === 'core' ? '; lines: solid CsBr, dashed PbBr₂ outside' : '') + ')</span><span class="key"><i style="background:transparent;border:1.3px solid var(--bad)"></i>rearranged</span>';
+  $('sYc').hidden = SS.view !== 'disp';
+  $('sNote').textContent = `${pts.length} dots. ` + (SS.view === 'tri' ? (SS.basis === 'hull' ? 'A dot sits at the area shares of the {100}, {110} and {111} planes of its envelope (other planes left out). Ideal cubes sit on the {100} corner; the octahedra with a complete CsBr shell sit off the {111} corner because the shell rounds their edges into {110} strips.' : 'A dot sits at the area shares of its {100}, {110} and {111} surface sites; an ideal cube sits near the {100} corner but not on it (its edges count as {110} and its corners as {111}).')
+    : SS.view === 'core' ? 'At a given size a compact shape has the larger core fraction; the lines are the ideal shapes. Dots below every line carry more shell than any of the ideal shapes of their size.'
+    : 'Displacement after the best fit of the as-built cut onto the relaxed dot. The core barely moves; the surface carries the distortion.');
+}
+function sTable() {
+  const med = a => { a = a.filter(Number.isFinite); if (!a.length) return NaN; const s = a.slice().sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+  const R = DOTS.filter(r => wvis(r) && r.fa), f2 = v => Number.isFinite(v) ? v.toFixed(2) : '–', pc = v => Number.isFinite(v) ? (100 * v).toFixed(0) + ' %' : '–';
+  const groups = [];
+  for (const m of ['100', '110', '111']) for (const [lo, hi, t] of [[1, 100, '< 100 Pb'], [100, 1e9, '≥ 100 Pb']]) groups.push([`builder {${m}} main, ${t}`, r => r.main === m && r.pb >= lo && r.pb < hi]);
+  for (const k of [0, 1, 2]) groups.push([`measured: mostly ${FNAME[k]}`, r => domF(r) === k]);
+  if (SS.basis === 'hull') { groups.push(['measured: mostly other planes', r => domF(r) === 3]); groups.push(['≥ 90 % {100} planes ("pure cube")', r => r.fh[0] >= .9]); }
+  groups.push(['cubes', r => r.cube]);
+  $('sTab').innerHTML = `<tr><th class="l">group</th><th>n</th><th>{100}</th><th>{110}</th><th>{111}</th><th>${SS.basis === 'hull' ? 'other planes' : 'open sites'}</th><th>core fraction</th><th>rms core (Å)</th><th>rms inner</th><th>rms surface</th><th>surface {100}</th><th>{110}</th><th>{111}</th><th>σ</th></tr>` +
+    groups.map(([t, f]) => { const g = R.filter(f); const rf = k => med(g.map(r => r.rms_f[k] ?? NaN));
+      return `<tr><td class="l">${t}</td><td>${g.length}</td>${[0, 1, 2].map(k => `<td>${pc(med(g.map(r => (SS.basis === 'hull' ? r.fh : r.fa)[k])))}</td>`).join('')}<td>${pc(med(g.map(r => SS.basis === 'hull' ? r.fh[3] : r.sites[3] / Math.max(1, r.sites.reduce((a, b) => a + b, 0)))))}</td><td>${f2(med(g.map(coreFrac)))}</td><td>${f2(med(g.map(r => r.rms_core ?? NaN)))}</td><td>${f2(med(g.map(r => r.rms_inner ?? NaN)))}</td><td>${f2(med(g.map(r => r.rms_surf ?? NaN)))}</td><td>${f2(rf(0))}</td><td>${f2(rf(1))}</td><td>${f2(rf(2))}</td><td>${fmt(med(g.map(r => wq(r, 'sig'))))}</td></tr>`; }).join('') +
+    '<tr><td class="l" colspan="14" style="white-space:normal;color:var(--muted)">Medians. Facet columns: area shares of the envelope planes (or of the surface sites, with that switch); open sites as a share of the site count. rms: displacement in the relaxation, per layer and for the surface sites of each facet. σ in meV/Å² at the conditions above.</td></tr>';
+}
+const pc0 = v => (100 * v).toFixed(0) + ' %';
+const shit = ev => { const b = $('smap').getBoundingClientRect(), x = ev.clientX - b.left, y = ev.clientY - b.top; let best = null, d0 = 81; for (const p of SPTS) { const d = (p.x - x) ** 2 + (p.y - y) ** 2; if (d < d0) { d0 = d; best = p; } } return best && best.r; };
+$('smap').addEventListener('mousemove', ev => { const r = shit(ev); if (!r) { tip.hidden = true; return; }
+  tipAt(ev, `<b>${esc(formula(r))}</b> = ${esc(label(r))}<br>builder {${r.main}}, ${r.cen}-centred${r.cube ? ', cube' : ''}<br>planes {100} ${pc0(r.fh[0])}, {110} ${pc0(r.fh[1])}, {111} ${pc0(r.fh[2])}, other ${pc0(r.fh[3])}<br>sites {100} ${r.sites[0]}, {110} ${r.sites[1]}, {111} ${r.sites[2]}, open ${r.sites[3]}<br>core fraction ${coreFrac(r).toFixed(2)} · rms surface ${r.rms_surf ?? '–'} Å, core ${r.rms_core ?? '–'} Å`); });
+$('smap').addEventListener('mouseleave', () => tip.hidden = true);
+$('smap').addEventListener('click', ev => { const r = shit(ev); if (r) wSelect(r); });
+for (const [id, k] of [['sView', 'view'], ['sY', 'y'], ['sCol', 'col'], ['sBasis', 'basis']]) $(id).addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; for (const x of $(id).querySelectorAll('button')) x.setAttribute('aria-pressed', x === b); SS[k] = b.dataset.v; drawShape(); sTable(); });
+$('wLay').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; for (const x of $('wLay').querySelectorAll('button')) x.setAttribute('aria-pressed', x === b);
+  V2.setMode(b.dataset.v); $('wLayLeg').hidden = b.dataset.v !== 'lay'; });
+$('wLayLeg').innerHTML = Object.values(LAYC).map(([t, v]) => `<span class="key"><i style="background:var(${v})"></i>${t}</span>`).join('');
+new ResizeObserver(() => drawShape()).observe($('sBox'));
+fetch('data/shapes.json').then(r => r.json()).then(x => { SREF = x; drawShape(); });
+
+fetch('data/net.json').then(r => r.json()).then(d => {
+  D = d; S = d.states; MONO = new Set(d.pool.mono); ST.start = d.start; ST.t = d.times.length - 1; KEYIX = new Map(S.map((r, i) => [r.key, i]));
+  ADJ = S.map(() => []); d.edges.forEach(([a, b], e) => { ADJ[a].push([b, e]); ADJ[b].push([a, e]); });
+  $('cT').innerHTML = d.times.map((T, k) => `<button data-v="${k}" aria-pressed="${k === ST.t}">${T.t < 1e-9 ? 't = 0' : T.t < 1 ? (T.t * 1000).toPrecision(2) + ' ms' : T.t.toPrecision(2) + ' s'}</button>`).join('') + '<button data-v="c" aria-pressed="false">custom (sliders)</button>';
+  sliders();
+  $('cTarget').innerHTML = [8, 13, 27, 64, 125].map(v => `<button data-v="${v}" aria-pressed="${v === ST.target}">${v}</button>`).join('') + '<button data-v="start" aria-pressed="false">reset start</button>';
+  seg('cT', v => ST.t = v === 'c' ? 'c' : +v);
+  seg('cTarget', v => { if (v === 'start') { ST.start = D.start; for (const x of $('cTarget').querySelectorAll('button')) x.setAttribute('aria-pressed', +x.dataset.v === ST.target); } else { ST.target = +v; ST.toNode = null; } });
+  seg('cX', v => ST.xmax = +v); seg('cCol', v => ST.col = v); seg('cPkg', v => ST.pkg = v);
+  $('loading').remove(); refresh();
+  const P = ROUTE.path, hi = ROUTE.tops.indexOf(Math.max(...ROUTE.tops)); select(P.length ? P[hi + 1] : ST.start);
+  fetch('data/dots.json').then(r => r.json()).then(dd => { DOTS = dd; for (const r of DOTS) r.lab = D.dotlab[r.key]; drawDots(); wTable(); drawShape(); sTable(); wSelect(DOTS.find(r => r.key === 'c2a158eeef6331f9') || DOTS[0]); });
+}).catch(e => { $('loading').textContent = 'Could not load the network: ' + e.message; });
+}
+</script>
+</body>
+</html>

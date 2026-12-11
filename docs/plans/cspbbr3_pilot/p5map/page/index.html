@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CsPbBr3 relaxed map</title>
+<meta name="claude:search" content="Interactive map of relaxed CsPbBr3 nanocrystal states: grand potential against size, a binned map of the composition triplets, and a 3D structure viewer with ball-and-stick and space-filling modes, showing each state relaxed or as built. States with short Br-Br or Pb-Pb contacts are flagged in colour. Scatter plot, heat map and molecule viewer.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* VOICE: a lab notebook figure set, calm and exact.
+   IDEA: the map is a phase diagram you can open; each point is a structure you can pick up and turn.
+   PICTURE: the scatter of grand potential against size, flagged states in their own colours, with the viewer beside.
+   COLOUR and TYPE: same palette and fonts as the family-tree page (Spectral titles, IBM Plex text and numbers).
+   LAYOUT: controls, the map, trends, then viewer and facts side by side, then the method. */
+:root {
+  --bg: #f6f7f8; --surface: #ffffff; --fg: #1b2228; --muted: #5a6670; --rule: #d6dce1; --grid: #e7ebee;
+  --accent: #23608f; --focus: #d0681b;
+  --csbr: #2a78d6; --pbbr: #eb6834; --even: #7a8590; --plain: #a9b3bb;
+  --fBB: #d7263d; --fPP: #1f8a5b; --fBoth: #111111;
+  --f100: #2a78d6; --f110: #1baf7a; --f111: #6250d6;
+  --aCs: #7a5fd0; --aPb: #3d464e; --aBr: #c98a2b; --aX: #17a673;
+  --display: "Spectral", Georgia, serif; --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12171b; --surface: #182026; --fg: #e2e8ec; --muted: #9aa7b0; --rule: #2c363e; --grid: #222b32;
+  --accent: #7fb6e0; --focus: #f0a35a; --csbr: #4a90e2; --pbbr: #e8743f; --even: #8a949d; --plain: #56626c;
+  --fBB: #ff5a6e; --fPP: #3ccf8e; --fBoth: #ffffff;
+  --f100: #4a90e2; --f110: #2bbf8a; --f111: #9085e9;
+  --aCs: #9a86e6; --aPb: #aab4bc; --aBr: #d9a04a; --aX: #2bbf8a; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12171b; --surface: #182026; --fg: #e2e8ec; --muted: #9aa7b0; --rule: #2c363e; --grid: #222b32;
+  --accent: #7fb6e0; --focus: #f0a35a; --csbr: #4a90e2; --pbbr: #e8743f; --even: #8a949d; --plain: #56626c;
+  --fBB: #ff5a6e; --fPP: #3ccf8e; --fBoth: #ffffff;
+  --f100: #4a90e2; --f110: #2bbf8a; --f111: #9085e9;
+  --aCs: #9a86e6; --aPb: #aab4bc; --aBr: #d9a04a; --aX: #2bbf8a; color-scheme: dark }
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--fg); font: 15px/1.55 var(--body); margin: 0; overflow-x: clip;
+  padding: 28px max(16px, 3vw) 56px; }
+main { max-width: 80rem; margin: 0 auto; display: flex; flex-direction: column; gap: 1.1rem; }
+h1 { font: 600 2rem/1.15 var(--display); margin: 0; text-wrap: balance; }
+h2 { font: 600 1.25rem/1.2 var(--display); margin: 0; }
+p { margin: 0; max-width: 50rem; }
+.lede, .note { color: var(--muted); } .note { font-size: .88rem; }
+.controls { display: flex; flex-wrap: wrap; gap: .9rem 1.8rem; align-items: end; padding: 12px 14px;
+  background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; }
+.ctl { display: flex; flex-direction: column; gap: .3rem; }
+.ctl > span { font-size: .8rem; color: var(--muted); }
+.seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 5px; overflow: hidden; flex-wrap: wrap; }
+.seg button { font: 500 .86rem var(--mono); background: transparent; color: var(--fg); border: 0; padding: .4rem .65rem;
+  cursor: pointer; border-right: 1px solid var(--rule); min-height: 34px; }
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--surface); }
+button:focus-visible, .chip:focus-visible, canvas:focus-visible, input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.sl { display: flex; align-items: center; gap: .5rem; font: .86rem var(--mono); }
+.sl input[type=range] { width: 9rem; accent-color: var(--accent); }
+.sl output { min-width: 9.5rem; font-variant-numeric: tabular-nums; }
+.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .6rem 1.4rem; }
+.summary div { display: flex; flex-direction: column; } .summary span { font-size: .8rem; color: var(--muted); }
+.summary b { font: 500 1.1rem var(--mono); font-variant-numeric: tabular-nums; }
+.legend { display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; font-size: .85rem; color: var(--muted); align-items: center; }
+.key { display: inline-flex; align-items: center; gap: .4rem; }
+.key i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+.fig { position: relative; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; height: min(64vh, 560px); min-height: 360px; }
+.fig canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: pan-y; }
+.cbar { display: flex; align-items: center; gap: .6rem; font: .8rem var(--mono); color: var(--muted); }
+.cbar i { display: inline-block; width: 180px; height: 10px; border-radius: 2px; }
+.panels { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 1.2rem; }
+@media (max-width: 860px) { .panels { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 14px 16px;
+  display: flex; flex-direction: column; gap: .7rem; }
+.panel h3 { margin: 0; font: 600 1.1rem var(--mono); overflow-wrap: anywhere; }
+.sub { font-size: .8rem; color: var(--muted); }
+dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .25rem 1rem; margin: 0; font-size: .9rem; }
+dt { color: var(--muted); } dd { margin: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.chips { display: flex; flex-wrap: wrap; gap: .35rem; }
+.chip { font: .8rem var(--mono); border: 1px solid var(--rule); background: var(--bg); color: var(--fg); border-radius: 4px;
+  padding: .2rem .45rem; cursor: pointer; display: inline-flex; gap: .4rem; align-items: center; }
+.chip i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
+.chip[aria-pressed="false"] { color: var(--muted); text-decoration: line-through; }
+.chip.sel { border-color: var(--focus); box-shadow: inset 0 0 0 1px var(--focus); }
+#view { width: 100%; aspect-ratio: 1 / 1; max-height: 560px; display: block; touch-action: none; cursor: grab; background: var(--bg); border-radius: 4px; }
+#tip { position: fixed; pointer-events: none; background: var(--surface); color: var(--fg); border: 1px solid var(--rule);
+  border-radius: 6px; padding: 7px 10px; font-size: .82rem; box-shadow: 0 4px 14px rgba(0,0,0,.15); z-index: 20; max-width: 320px; }
+table { border-collapse: collapse; font-size: .86rem; }
+th, td { padding: .25rem .6rem; border-bottom: 1px solid var(--grid); text-align: right; font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child { text-align: left; } th { color: var(--muted); font-weight: 500; }
+.scroll { overflow-x: auto; }
+.trends { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: 1.2rem; }
+.hist { position: relative; height: 150px; } .hist canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+ul.method { margin: 0; padding-left: 1.1em; display: grid; gap: 6px; max-width: 54rem; font-size: .92rem; }
+#loading { font: .9rem var(--mono); color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>CsPbBr<sub>3</sub> map of relaxed states</h1>
+  <p class="lede">Every state relaxed so far: the Wulff dots up to 600 Pb with the dots their steps lead to, and the
+  layer-step states of parents up to 200 Pb. Each point is one relaxed structure; click it to see it. States with a
+  Br&ndash;Br or Pb&ndash;Pb contact that the lattice does not have are flagged in their own colour.</p>
+</header>
+<p id="loading">Loading the states…</p>
+<section class="summary" id="summary"></section>
+
+<section class="controls">
+  <div class="ctl"><span>Map</span><div class="seg" id="cView"><button data-v="scatter" aria-pressed="true">grand potential vs size</button><button data-v="bins" aria-pressed="false">triplet bins (m, n − k)</button></div></div>
+  <div class="ctl"><span>Quantity</span><div class="seg" id="cY">
+    <button data-v="om" aria-pressed="true">Ω</button><button data-v="exc" aria-pressed="false">Ω − m Δg<sub>bulk</sub></button>
+    <button data-v="excn" aria-pressed="false">per N<sup>2/3</sup></button><button data-v="iso" aria-pressed="false">above lowest isomer</button></div></div>
+  <div class="ctl" id="ctlX"><span>Size axis</span><div class="seg" id="cX"><button data-v="m" aria-pressed="true">m</button><button data-v="pb" aria-pressed="false">N<sub>Pb</sub></button><button data-v="n" aria-pressed="false">atoms</button></div></div>
+  <div class="ctl"><span>Colour</span><div class="seg" id="cCol"><button data-v="flag" aria-pressed="true">contacts</button><button data-v="term" aria-pressed="false">outer layer</button><button data-v="fam" aria-pressed="false">step family</button></div></div>
+  <div class="ctl"><span>Show</span><div class="seg" id="cKind"><button data-v="dot" aria-pressed="true">Wulff dots</button><button data-v="step" aria-pressed="true">step states</button></div></div>
+</section>
+<section class="controls">
+  <div class="ctl"><span>Chemical potentials, relative to 1 mol/L (Ω updates; the flags do not)</span>
+    <div class="sl"><label for="muCs">Δμ<sub>CsBr</sub></label><input id="muCs" type="range" min="-1" max="1" step="0.01" value="0"><output id="oCs"></output></div>
+    <div class="sl"><label for="muPb">Δμ<sub>PbBr₂</sub></label><input id="muPb" type="range" min="-1" max="1" step="0.01" value="0"><output id="oPb"></output></div></div>
+  <div class="ctl"><span>Contact flags</span>
+    <div class="sl"><label for="tBB">Br–Br below</label><input id="tBB" type="range" min="2.3" max="3.5" step="0.05" value="2.9"><output id="oBB"></output></div>
+    <div class="sl"><label for="tPP">Pb–Pb below</label><input id="tPP" type="range" min="3.0" max="4.4" step="0.05" value="3.6"><output id="oPP"></output></div></div>
+  <div class="ctl" id="ctlBin"><span>Bin size (m × (n − k))</span>
+    <div class="seg" id="cBm"></div><div class="seg" id="cBe" style="margin-top:.3rem"></div></div>
+  <div class="ctl" id="ctlBC"><span>Bin colour</span><div class="seg" id="cBC"><button data-v="count" aria-pressed="false">count</button><button data-v="flag" aria-pressed="true">share flagged</button><button data-v="best" aria-pressed="false">lowest of quantity</button></div></div>
+  <div class="ctl"><button class="chip" id="reset" style="min-height:34px">reset to standard</button></div>
+</section>
+
+<div class="legend" id="legend"></div>
+<div class="fig" id="figBox"><canvas id="map" tabindex="0" aria-label="Map of the relaxed states; click a point or a cell"></canvas></div>
+<p class="note" id="figNote"></p>
+<section class="panel" id="cellPanel" hidden><div class="sub" id="cellTitle"></div><div class="chips" id="cellList"></div></section>
+
+<section class="panels">
+  <div class="panel">
+    <h3 id="vTitle">–</h3>
+    <p class="note" id="vNote" style="margin-top:-.4rem"></p>
+    <canvas id="view" tabindex="0" aria-label="Structure viewer. Drag to rotate."></canvas>
+    <div style="display:flex;flex-wrap:wrap;gap:.6rem 1.2rem;align-items:center;justify-content:space-between">
+      <div class="seg" id="cGeo" aria-label="Geometry"><button data-v="1" aria-pressed="true">relaxed</button><button data-v="0" aria-pressed="false">as built (start)</button></div>
+      <div class="seg" id="cStyle"><button data-v="bs" aria-pressed="true">ball and stick</button><button data-v="sf" aria-pressed="false">space filling</button></div>
+      <div class="seg" id="zoom"><button data-z="-" aria-label="Zoom out">−</button><button data-z="+" aria-label="Zoom in">+</button><button data-z="0">reset</button></div>
+    </div>
+    <div class="chips" id="species"></div>
+    <p class="note">Drag to rotate; zoom with the buttons, a pinch, or ⌘/Ctrl + scroll. Click a species to hide it. With
+    contacts highlighted, the atoms in a short Br–Br or Pb–Pb pair keep their colour, the pair is drawn as a thick stick,
+    and the rest is dimmed.</p>
+  </div>
+  <div class="panel">
+    <h3 id="dTitle">–</h3>
+    <dl id="facts"></dl>
+    <div><div class="sub">Same composition (isomers), lowest Ω first</div><div class="chips" id="isomers" style="margin-top:.35rem"></div></div>
+    <div id="linkBox"><div class="sub">Step between</div><div class="chips" id="links" style="margin-top:.35rem"></div></div>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Where the contacts are</h2>
+  <p class="note">Counts follow the thresholds above. Flagged = a Br–Br or a Pb–Pb pair below its threshold.</p>
+  <div class="trends">
+    <div class="scroll"><div class="sub">By size and outer layer (flagged / all)</div><table id="tSize"></table></div>
+    <div class="scroll"><div class="sub">By kind and step family</div><table id="tFam"></table></div>
+    <div class="scroll"><div class="sub">Against their isomers (compositions with more than one structure)</div><table id="tIso"></table></div>
+  </div>
+  <div class="trends">
+    <div><div class="sub">Shortest Br–Br in each state (Å)</div><div class="hist"><canvas id="hBB"></canvas></div></div>
+    <div><div class="sub">Shortest Pb–Pb in each state (Å)</div><div class="hist"><canvas id="hPP"></canvas></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>How it is made</h2>
+  <ul class="method" style="margin-top:.6rem">
+    <li><b>Structures.</b> QD_builder lattice cuts, each relaxed once with MACE-MH-1 (omat_pbe) + D3(BJ) to 0.01 eV/Å
+      (FIRE, LBFGS, FIRE again where LBFGS stopped at its cap). Added Br from the builder's charge balance is shown in green.</li>
+    <li><b>Label.</b> A state is [CsPbBr<sub>3</sub>]<sub>m</sub>(PbBr<sub>2</sub>)<sub>k</sub>(CsBr)<sub>n</sub> with
+      m = min(N<sub>Cs</sub>, N<sub>Pb</sub>), so k or n is zero. The triplet is therefore two numbers: m and the signed
+      excess n − k. The bin map puts m across and n − k up: the upper half is the m–n map (more Cs, CsBr outer layer),
+      the lower half the m–k map (more Pb, PbBr<sub>2</sub> outer layer). Each cell holds all triplets in its range.</li>
+    <li><b>Grand potential</b> at the chosen chemical potentials:
+      \[ \Omega = E + G_\mathrm{tr+rot}(1\,\mathrm{M}) - N_\mathrm{Cs}\,\mu^\circ_\mathrm{CsBr} - N_\mathrm{Pb}\,\mu^\circ_\mathrm{PbBr_2} - N_\mathrm{Cs}\,\Delta\mu_\mathrm{CsBr} - N_\mathrm{Pb}\,\Delta\mu_\mathrm{PbBr_2}, \qquad \mu^\circ_X = E_X + G_{\mathrm{tr+rot},X}(1\,\mathrm{M}) \]
+      E is the energy of the map calculator; the free CsBr and PbBr<sub>2</sub> molecules are relaxed with the same
+      calculator. G<sub>tr+rot</sub> is the translational and rotational free energy of a rigid solute at 1 mol/L and
+      <span id="tK"></span> K. <b>Not included yet</b>, on either side: vibrational free energy, solvation, TOPO and other
+      ligands, the anneal correction. They come from the calibration set; until then Ω is a gas-phase electronic map.</li>
+    <li><b>Ω − m Δg<sub>bulk</sub></b> removes the bulk part: Δg<sub>bulk</sub> is Ω per CsPbBr<sub>3</sub> of the bulk
+      crystal (relaxed with the same calculator, the lowest of a cubic cell and a tilted 2×2×2 cell) at the same chemical
+      potentials. What is left is the surface excess of the m CsPbBr<sub>3</sub> units plus the binding of the k
+      PbBr<sub>2</sub> or n CsBr outer units against the free molecules, which is why it can be negative. <b>Per N<sup>2/3</sup></b> divides it by (N<sub>Cs</sub> + N<sub>Pb</sub>)<sup>2/3</sup>, a measure of the
+      surface. <b>Above lowest isomer</b> is Ω minus the lowest Ω of the same composition; it does not depend on the
+      chemical potentials.</li>
+    <li><b>Contacts.</b> Shortest Br–Br and Pb–Pb distances in the relaxed structure. In the lattice they are 4.2 Å and
+      5.9 Å; a Br–Br near 2.4–2.5 Å is a bond (as in Br<sub>2</sub> or Br<sub>3</sub><sup>−</sup>), a Pb–Pb near 3 Å a
+      metal–metal contact. Whether the model describes either correctly is not tested. Flagged states stay on the map with their
+      registered energies (decided 2026-12-09); the data file marks them at the default thresholds (field
+      <code>flag</code>).</li>
+  </ul>
+</section>
+</main>
+<div id="tip" hidden></div>
+
+<script>
+window.MathJax = { tex: { inlineMath: [['\\(', '\\)']] }, svg: { fontCache: 'global' } };
+</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg-full.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const sub = n => String(n).replace(/\d/g, d => '₀₁₂₃₄₅₆₇₈₉'[d]);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (v, d = 2) => Number.isFinite(v) ? v.toLocaleString('en', { minimumFractionDigits: d, maximumFractionDigits: d }) : '–';
+const KT = 8.617333262e-5 * 298.15;
+let S = [], META = null, BYKEY = new Map(), ISO = new Map();
+const ST = { view: 'scatter', y: 'om', x: 'm', col: 'flag', kinds: { dot: true, step: true }, dCs: 0, dPb: 0, tBB: 2.9, tPP: 3.6,
+  bm: 10, be: 10, bc: 'flag', sel: null, cell: null };
+
+const label = r => `[CsPbBr₃]${sub(r.m)}` + (r.k ? `(PbBr₂)${sub(r.k)}` : '') + (r.nn ? `(CsBr)${sub(r.nn)}` : '');
+const formula = r => `Cs${sub(r.cs)}Pb${sub(r.pb)}Br${sub(r.br)}`;
+const term = r => r.cs > r.pb ? 'csbr' : r.cs < r.pb ? 'pbbr' : 'even';
+const fBB = r => r.brbr < ST.tBB, fPP = r => r.pbpb < ST.tPP;
+const flag = r => fBB(r) ? (fPP(r) ? 'both' : 'bb') : fPP(r) ? 'pp' : '';
+const omega = r => r.om0 - r.cs * ST.dCs - r.pb * ST.dPb;
+const excess = r => r.exc0 - r.nn * ST.dCs - r.k * ST.dPb;
+function qty(r, y = ST.y) {
+  if (y === 'om') return omega(r);
+  if (y === 'exc') return excess(r);
+  if (y === 'excn') return excess(r) / Math.pow(r.cs + r.pb, 2 / 3);
+  return r.om0 - ISO.get(r.cs + '-' + r.pb)[0].om0;
+}
+const YLAB = { om: 'Ω (eV)', exc: 'Ω − m Δg_bulk (eV)', excn: '(Ω − m Δg_bulk) / N^2/3 (eV)', iso: 'Ω above the lowest isomer (eV)' };
+const sizeOf = r => ST.x === 'm' ? r.m : ST.x === 'pb' ? r.pb : r.n;
+const XLAB = { m: 'm = min(N_Cs, N_Pb)', pb: 'N_Pb', n: 'atoms' };
+const visible = r => ST.kinds[r.kind];
+const FLAGC = { '': '--plain', bb: '--fBB', pp: '--fPP', both: '--fBoth' };
+const FAMC = { '100': '--f100', '110': '--f110', '111': '--f111' };
+const TERMC = { csbr: '--csbr', pbbr: '--pbbr', even: '--even' };
+function colourOf(r) {
+  if (ST.col === 'flag') return css(FLAGC[flag(r)]);
+  if (ST.col === 'term') return css(TERMC[term(r)]);
+  return r.kind === 'dot' ? css('--fg') : css(FAMC[r.fam] || '--even');
+}
+
+/* ---------- map canvas (scatter and bins) */
+const cv = $('map'), cx = cv.getContext('2d');
+let PTS = [], CELLS = [], FR = null;
+const seq = t => { t = Math.max(0, Math.min(1, t)); const C = [[68, 1, 84], [59, 82, 139], [33, 145, 140], [94, 201, 98], [253, 231, 37]];
+  const u = t * 4, i = Math.min(3, Math.floor(u)), f = u - i; return `rgb(${C[i].map((v, k) => Math.round(v + (C[i + 1][k] - v) * f)).join(',')})`; };
+function niceTicks(a, b, n) { const span = b - a || 1, st = Math.pow(10, Math.floor(Math.log10(span / n))), e = span / n / st;
+  const step = st * (e >= 5 ? 10 : e >= 2 ? 5 : e >= 1 ? 2 : 1); const out = []; for (let v = Math.ceil(a / step) * step; v <= b + 1e-9; v += step) out.push(+v.toFixed(10)); return out; }
+function drawMap() {
+  const dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H);
+  if (!S.length) return;
+  const narrow = W < 520, ML = narrow ? 52 : 74, MR = 14, MT = 14, MB = 40;
+  const R = S.filter(visible); if (!R.length) return;
+  const fx = v => Math.sqrt(v);
+  cx.font = `11px ${css('--body')}`; cx.fillStyle = css('--muted'); cx.strokeStyle = css('--grid'); cx.lineWidth = 1;
+  if (ST.view === 'scatter') {
+    const xs = R.map(sizeOf), ys = R.map(r => qty(r));
+    const x0 = 0, x1 = fx(Math.max(...xs)) * 1.02; let y0 = Math.min(...ys), y1 = Math.max(...ys); const pad = (y1 - y0) * 0.04 || 1; y0 -= pad; y1 += pad;
+    FR = { X: v => ML + (fx(v) - x0) / (x1 - x0) * (W - ML - MR), Y: v => MT + (y1 - v) / (y1 - y0) * (H - MT - MB) };
+    axes(FR, [0, Math.max(...xs)], [y0, y1], W, H, ML, MT, MB, narrow, true);
+    PTS = R.map((r, i) => ({ r, x: FR.X(xs[i]), y: FR.Y(ys[i]) }));
+    const order = PTS.slice().sort((a, b) => (flag(a.r) ? 1 : 0) - (flag(b.r) ? 1 : 0));
+    const ring = css('--fg');
+    for (const p of order) { const big = p.r.kind === 'dot'; cx.beginPath(); cx.arc(p.x, p.y, big ? 3.6 : 2.4, 0, 6.2832); cx.fillStyle = colourOf(p.r); cx.globalAlpha = flag(p.r) || ST.col !== 'flag' ? 0.95 : 0.6; cx.fill(); cx.globalAlpha = 1;
+      if (big) { cx.strokeStyle = ring; cx.lineWidth = .8; cx.stroke(); }
+      if (ST.col !== 'flag' && flag(p.r)) { cx.strokeStyle = css(FLAGC[flag(p.r)]); cx.lineWidth = 1.6; cx.beginPath(); cx.arc(p.x, p.y, 4.6, 0, 6.2832); cx.stroke(); } }
+    if (ST.sel) { const p = PTS.find(p => p.r === ST.sel); if (p) { cx.strokeStyle = css('--focus'); cx.lineWidth = 2.2; cx.beginPath(); cx.arc(p.x, p.y, 7, 0, 6.2832); cx.stroke(); } }
+    $('figNote').textContent = `Size on a square-root scale. Wulff dots are the larger points with a ring. ${R.length.toLocaleString('en')} states shown.`;
+  } else {
+    const bm = ST.bm, be = ST.be, cells = new Map();
+    for (const r of R) { const e = r.nn - r.k, i = Math.floor(r.m / bm), j = Math.floor(e / be), key = i + ',' + j;
+      if (!cells.has(key)) cells.set(key, { i, j, rs: [] }); cells.get(key).rs.push(r); }
+    CELLS = [...cells.values()];
+    const mmax = Math.max(...R.map(r => r.m)) + bm, es = R.map(r => r.nn - r.k), emin = Math.floor(Math.min(...es) / be) * be, emax = (Math.floor(Math.max(...es) / be) + 1) * be;
+    FR = { X: v => ML + fx(Math.max(0, v)) / fx(mmax) * (W - ML - MR), Y: v => MT + (emax - v) / (emax - emin) * (H - MT - MB) };
+    axes(FR, [0, mmax], [emin, emax], W, H, ML, MT, MB, narrow, false);
+    let vals = CELLS.map(c => { c.flag = c.rs.filter(r => flag(r)).length; c.best = Math.min(...c.rs.map(r => qty(r)));
+      return ST.bc === 'count' ? Math.log10(c.rs.length) : ST.bc === 'flag' ? c.flag / c.rs.length : c.best; });
+    const lo = ST.bc === 'flag' ? 0 : Math.min(...vals), hi = ST.bc === 'flag' ? 1 : Math.max(...vals);
+    CELLS.forEach((c, n) => { c.x0 = FR.X(c.i * bm); c.x1 = FR.X((c.i + 1) * bm); c.y0 = FR.Y((c.j + 1) * be); c.y1 = FR.Y(c.j * be);
+      cx.fillStyle = ST.bc === 'flag' && !c.flag ? css('--plain') : seq((vals[n] - lo) / (hi - lo || 1)); cx.fillRect(c.x0, c.y0, Math.max(1.2, c.x1 - c.x0 - .4), Math.max(1.2, c.y1 - c.y0 - .4)); });
+    cx.strokeStyle = css('--muted'); cx.setLineDash([4, 3]); cx.beginPath(); cx.moveTo(ML, FR.Y(0)); cx.lineTo(W - MR, FR.Y(0)); cx.stroke(); cx.setLineDash([]);
+    cx.fillStyle = css('--muted'); cx.textAlign = 'left'; cx.fillText('n > 0: CsBr outer layer (m–n map)', ML + 6, MT + 12); cx.fillText('k > 0: PbBr₂ outer layer (m–k map)', ML + 6, H - MB - 6);
+    for (const c of [ST.cell && CELLS.find(c => c.i === ST.cell.i && c.j === ST.cell.j), ST.sel && CELLS.find(c => c.rs.includes(ST.sel))]) if (c) { cx.strokeStyle = css('--focus'); cx.lineWidth = 2; cx.strokeRect(c.x0 - 1, c.y0 - 1, c.x1 - c.x0 + 1.6, c.y1 - c.y0 + 1.6); }
+    const what = ST.bc === 'count' ? 'number of structures (log scale)' : ST.bc === 'flag' ? 'share of flagged structures' : 'lowest ' + YLAB[ST.y];
+    const lab = ST.bc === 'count' ? [1, Math.round(10 ** hi)] : ST.bc === 'flag' ? ['0', '1'] : [fmt(lo), fmt(hi)];
+    const zero = ST.bc === 'flag' ? `<span class="key"><i style="background:var(--plain);border-radius:2px"></i>none flagged</span> ` : '';
+    $('figNote').innerHTML = zero + `<span class="cbar">${esc(lab[0])} <i style="background:linear-gradient(90deg,${[0, .25, .5, .75, 1].map(seq).join(',')})"></i> ${esc(lab[1])}</span> Colour: ${esc(what)}. m on a square-root scale; ${CELLS.length.toLocaleString('en')} cells, ${R.length.toLocaleString('en')} states. Click a cell to list its structures.`;
+  }
+}
+function axes(F, [xa, xb], [ya, yb], W, H, ML, MT, MB, narrow, scatter) {
+  cx.strokeStyle = css('--grid'); cx.fillStyle = css('--muted'); cx.lineWidth = 1;
+  const xt = [1, 8, 27, 64, 125, 216, 343, 512, 729, 1000, 1331, 1728].filter(v => v <= xb);
+  cx.textAlign = 'center';
+  for (const v of xt) { const x = F.X(v); cx.beginPath(); cx.moveTo(x, MT); cx.lineTo(x, H - MB); cx.stroke(); if (!narrow || v % 2) cx.fillText(v, x, H - MB + 14); }
+  cx.fillText(scatter ? XLAB[ST.x] : 'm = min(N_Cs, N_Pb)', ML + (W - ML) / 2, H - 6);
+  cx.textAlign = 'right';
+  for (const v of niceTicks(ya, yb, narrow ? 4 : 7)) { const y = F.Y(v); cx.beginPath(); cx.moveTo(ML, y); cx.lineTo(W - 14, y); cx.stroke(); cx.fillText(Math.abs(v) >= 1e4 ? (v / 1e3) + 'k' : v, ML - 6, y + 4); }
+  cx.save(); cx.translate(12, MT + (H - MT - MB) / 2); cx.rotate(-Math.PI / 2); cx.textAlign = 'center'; cx.fillText(scatter ? YLAB[ST.y] : 'n − k (signed excess)', 0, 0); cx.restore();
+}
+function hit(ev) { const b = cv.getBoundingClientRect(), x = ev.clientX - b.left, y = ev.clientY - b.top;
+  if (ST.view === 'scatter') { let best = null, d0 = 64; for (const p of PTS) { const d = (p.x - x) ** 2 + (p.y - y) ** 2; if (d < d0) { d0 = d; best = p; } } return best && { r: best.r }; }
+  const c = CELLS.find(c => x >= c.x0 && x <= Math.max(c.x1, c.x0 + 2) && y >= c.y0 && y <= Math.max(c.y1, c.y0 + 2)); return c && { c }; }
+const tip = $('tip');
+cv.addEventListener('mousemove', ev => { const h = hit(ev); if (!h) { tip.hidden = true; return; }
+  tip.innerHTML = h.r ? tipHTML(h.r) : `<b>m ${h.c.i * ST.bm}–${(h.c.i + 1) * ST.bm - 1}, n − k ${h.c.j * ST.be}–${(h.c.j + 1) * ST.be - 1}</b><br>${h.c.rs.length} structures, ${h.c.flag} flagged`;
+  tip.hidden = false; const tb = tip.getBoundingClientRect(); tip.style.left = Math.min(innerWidth - tb.width - 8, ev.clientX + 14) + 'px'; tip.style.top = Math.min(innerHeight - tb.height - 8, ev.clientY + 14) + 'px'; });
+cv.addEventListener('mouseleave', () => tip.hidden = true);
+cv.addEventListener('click', ev => { const h = hit(ev); if (!h) return; if (h.r) select(h.r); else { ST.cell = { i: h.c.i, j: h.c.j }; showCell(h.c); drawMap(); } });
+function tipHTML(r) { const f = flag(r); return `<b>${esc(label(r))}</b><br>${esc(formula(r))}, ${r.n.toLocaleString('en')} atoms, ${r.kind === 'dot' ? 'Wulff dot' : 'step state'}<br>${esc(YLAB[ST.y])}: ${fmt(qty(r), 3)}` +
+  `<br>Br–Br ${fmt(r.brbr)} Å, Pb–Pb ${fmt(r.pbpb)} Å${f ? ' <b>flagged</b>' : ''}`; }
+function chipOf(r, extra = '') { return `<button class="chip${ST.sel === r ? ' sel' : ''}" data-key="${esc(r.key)}"><i style="background:${colourOf(r)}"></i>${esc(label(r))}${extra}</button>`; }
+function showCell(c) { const rs = c.rs.slice().sort((a, b) => qty(a) - qty(b));
+  $('cellPanel').hidden = false; $('cellTitle').textContent = `Cell m ${c.i * ST.bm}–${(c.i + 1) * ST.bm - 1}, n − k ${c.j * ST.be}–${(c.j + 1) * ST.be - 1}: ${rs.length} structures, ${c.flag} flagged, lowest ${YLAB[ST.y]} first`;
+  $('cellList').innerHTML = rs.slice(0, 300).map(r => chipOf(r, ` · ${fmt(qty(r))}`)).join('') + (rs.length > 300 ? `<span class="note">and ${rs.length - 300} more</span>` : ''); }
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-key]'); if (b && BYKEY.has(b.dataset.key)) select(BYKEY.get(b.dataset.key)); });
+
+/* ---------- legend, summary, trends */
+function legend() { let h = '';
+  if (ST.col === 'flag') h = [['', 'no contact'], ['bb', `Br–Br below ${ST.tBB} Å`], ['pp', `Pb–Pb below ${ST.tPP} Å`], ['both', 'both']].map(([k, t]) => `<span class="key"><i style="background:var(${FLAGC[k]})"></i>${t}</span>`).join('');
+  else if (ST.col === 'term') h = [['csbr', 'CsBr outer layer (n > 0)'], ['pbbr', 'PbBr₂ outer layer (k > 0)'], ['even', 'N_Cs = N_Pb']].map(([k, t]) => `<span class="key"><i style="background:var(${TERMC[k]})"></i>${t}</span>`).join('') + '<span class="key">flagged states get a ring in their contact colour</span>';
+  else h = [['100', '{100} layer'], ['110', '{110} layer'], ['111', '{111} layer']].map(([k, t]) => `<span class="key"><i style="background:var(${FAMC[k]})"></i>${t}</span>`).join('') + '<span class="key"><i style="background:var(--fg)"></i>Wulff dot</span>';
+  $('legend').innerHTML = ST.view === 'scatter' ? h : ''; }
+function summary() { const nd = S.filter(r => r.kind === 'dot').length, nb = S.filter(fBB).length, np = S.filter(fPP).length, nf = S.filter(r => flag(r)).length;
+  $('summary').innerHTML = [[S.length, 'relaxed states'], [nd, 'Wulff dots'], [S.length - nd, 'layer-step states'], [nb, `Br–Br below ${ST.tBB} Å`], [np, `Pb–Pb below ${ST.tPP} Å`], [nf, 'flagged (either)']]
+    .map(([v, t]) => `<div><b>${v.toLocaleString('en')}</b><span>${t}</span></div>`).join(''); }
+function trends() {
+  const bins = [[0, 100], [100, 300], [300, 1000], [1000, 2500], [2500, 1e9]], terms = [['csbr', 'CsBr outer'], ['pbbr', 'PbBr₂ outer'], ['even', 'Cs = Pb']];
+  const cell = rs => { const f = rs.filter(r => flag(r)).length; return rs.length ? `${f} / ${rs.length}` : '–'; };
+  $('tSize').innerHTML = `<tr><th>atoms</th>${terms.map(t => `<th>${t[1]}</th>`).join('')}</tr>` + bins.map(([a, b]) => `<tr><td>${a}–${b > 1e8 ? '' : b - 1}</td>${terms.map(t => `<td>${cell(S.filter(r => r.n >= a && r.n < b && term(r) === t[0]))}</td>`).join('')}</tr>`).join('');
+  const rowsF = [['Wulff dots', r => r.kind === 'dot'], ['{100} steps', r => r.kind === 'step' && r.fam === '100'], ['{110} steps', r => r.kind === 'step' && r.fam === '110'], ['{111} steps', r => r.kind === 'step' && r.fam === '111']];
+  $('tFam').innerHTML = '<tr><th></th><th>Br–Br</th><th>Pb–Pb</th><th>either</th><th>all</th></tr>' + rowsF.map(([t, p]) => { const rs = S.filter(p);
+    return `<tr><td>${t}</td><td>${rs.filter(fBB).length}</td><td>${rs.filter(fPP).length}</td><td>${rs.filter(r => flag(r)).length}</td><td>${rs.length}</td></tr>`; }).join('');
+  const groups = [...ISO.values()].filter(g => g.length > 1); const gapF = [], gapN = []; let lowF = 0, withF = 0;
+  for (const g of groups) { const f = g.filter(r => flag(r)); if (f.length) withF++; if (flag(g[0])) lowF++;
+    for (const r of g.slice(1)) (flag(r) ? gapF : gapN).push(r.om0 - g[0].om0); }
+  const med = a => { if (!a.length) return NaN; const s = a.slice().sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+  $('tIso').innerHTML = `<tr><td>compositions with more than one structure</td><td>${groups.length}</td></tr><tr><td>with a flagged structure</td><td>${withF}</td></tr>` +
+    `<tr><td>where the lowest is flagged</td><td>${lowF}</td></tr><tr><td>median gap above the lowest, flagged (eV)</td><td>${fmt(med(gapF))} (${gapF.length})</td></tr>` +
+    `<tr><td>median gap above the lowest, not flagged (eV)</td><td>${fmt(med(gapN))} (${gapN.length})</td></tr>`;
+  hist($('hBB'), S.map(r => r.brbr), 2.3, 4.4, ST.tBB, '--fBB'); hist($('hPP'), S.map(r => r.pbpb), 2.9, 6.2, ST.tPP, '--fPP');
+}
+function hist(c, vals, a, b, thr, colVar) { const g = c.getContext('2d'), dpr = devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
+  c.width = W * dpr; c.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const nb = 42, cnt = new Array(nb).fill(0), w = (b - a) / nb; for (const v of vals) { const i = Math.floor((v - a) / w); if (i >= 0 && i < nb) cnt[i]++; }
+  const mx = Math.max(...cnt), X = v => 6 + (v - a) / (b - a) * (W - 12), L = H - 18, sc = v => v ? Math.log10(v + 1) / Math.log10(mx + 1) * (L - 6) : 0;
+  cnt.forEach((n, i) => { const x0 = a + i * w; g.fillStyle = x0 + w <= thr ? css(colVar) : css('--plain'); g.fillRect(X(x0) + .5, L - sc(n), X(x0 + w) - X(x0) - 1, sc(n)); });
+  g.strokeStyle = css('--fg'); g.setLineDash([3, 3]); g.beginPath(); g.moveTo(X(thr), 4); g.lineTo(X(thr), L); g.stroke(); g.setLineDash([]);
+  g.fillStyle = css('--muted'); g.font = `11px ${css('--body')}`; g.textAlign = 'center'; for (const v of niceTicks(a, b, 6)) g.fillText(v, X(v), H - 4);
+  g.textAlign = 'left'; g.fillText('log count', 8, 12); }
+
+/* ---------- facts */
+function select(r) { ST.sel = r; drawMap(); facts(r); show(r);
+  if (!$('cellPanel').hidden && ST.view === 'bins') { const c = CELLS.find(c => c.rs.includes(r)); if (c) { ST.cell = { i: c.i, j: c.j }; showCell(c); } } }
+function facts(r) {
+  $('dTitle').textContent = label(r); const g = ISO.get(r.cs + '-' + r.pb), rank = g.indexOf(r) + 1;
+  const rows = [['composition', `${formula(r)}, ${r.n.toLocaleString('en')} atoms`], ['kind', r.kind === 'dot' ? `Wulff dot${r.cube ? ', cube' : ''}, ${r.d} nm, ${r.cen} centre, main facet {${r.main}}` : `layer-step state, {${r.fam}} layer` + (r.mv ? `, on ${r.mv} of ${r.npl} planes` : '')],
+    ['Ω at the chosen μ', `${fmt(omega(r), 3)} eV`], ['Ω at 1 mol/L', `${fmt(r.om0, 3)} eV`], ['Ω − m Δg_bulk', `${fmt(excess(r), 3)} eV, ${fmt(excess(r) / Math.pow(r.cs + r.pb, 2 / 3), 3)} per N^2/3`],
+    ['isomers', g.length > 1 ? `${rank} of ${g.length}, ${fmt(r.om0 - g[0].om0, 3)} eV above the lowest` : 'only structure of this composition'],
+    ['shortest Br–Br', `${fmt(r.brbr)} Å${fBB(r) ? ' (flagged)' : ''}`], ['shortest Pb–Pb', `${fmt(r.pbpb)} Å${fPP(r) ? ` (flagged; ${r.npp} pairs below 3.6 Å)` : ''}`],
+    ['fewest Br on a Pb', `${r.cn0} as built, ${r.cn1} relaxed`], ['added Br', r.xa ? `${r.xa} on open Pb sites` : 'none'],
+    ['relaxation', `contraction ${fmt((1 - r.scale) * 100, 1)} %, rms displacement beyond it ${fmt(r.rms)} Å${r.cont ? ', continued after the step cap' : ''}`],
+    ['E (MACE + D3)', `${fmt(r.E, 4)} eV`]];
+  $('facts').innerHTML = rows.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('');
+  $('isomers').innerHTML = g.length > 1 ? g.slice(0, 40).map(x => chipOf(x, ` · +${fmt(x.om0 - g[0].om0)}`)).join('') : '<span class="note">none</span>';
+  const ln = [r.par, r.chi].filter(Boolean).map(k => BYKEY.get(k));
+  $('linkBox').hidden = !(r.par || r.chi);
+  $('links').innerHTML = ln.map((x, i) => x ? chipOf(x, i ? ' (child)' : ' (parent)') : `<span class="note">${i ? 'child' : 'parent'} not relaxed yet</span>`).join('');
+}
+
+/* ---------- structure viewer */
+const SPEC = [['Cs', '--aCs', 0.62, 1.88], ['Pb', '--aPb', 0.5, 1.19], ['Br', '--aBr', 0.42, 1.96], ['added Br', '--aX', 0.42, 1.96]];
+const SHOW = [true, true, true, true];
+const vc = $('view'), vx = vc.getContext('2d');
+let A = null, ROT = [1, 0, 0, 0, 1, 0, 0, 0, 1], ZOOM = 1, STYLE = 'bs', HIL = true, LOADID = 0;
+const CHUNKS = new Map();
+const rotXY = (ax, ay) => { const c1 = Math.cos(ax), s1 = Math.sin(ax), c2 = Math.cos(ay), s2 = Math.sin(ay);
+  const M = [c2, 0, s2, s1 * s2, c1, -s1 * c2, -c1 * s2, s1, c1 * c2], R = ROT, o = new Array(9);
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) o[3 * i + j] = M[3 * i] * R[j] + M[3 * i + 1] * R[3 + j] + M[3 * i + 2] * R[6 + j]; ROT = o; };
+function resetView() { ROT = [1, 0, 0, 0, 1, 0, 0, 0, 1]; rotXY(0.42, -0.55); ZOOM = 1; }
+function pairs(P, Sp, n, cut, test) { const cell = new Map(), out = [], k = (a, b, c) => a + ',' + b + ',' + c;
+  for (let i = 0; i < n; i++) { const key = k(Math.floor(P[3 * i] / cut), Math.floor(P[3 * i + 1] / cut), Math.floor(P[3 * i + 2] / cut)); (cell.get(key) || cell.set(key, []).get(key)).push(i); }
+  for (let i = 0; i < n; i++) { const a = Math.floor(P[3 * i] / cut), b = Math.floor(P[3 * i + 1] / cut), c = Math.floor(P[3 * i + 2] / cut);
+    for (let da = -1; da <= 1; da++) for (let db = -1; db <= 1; db++) for (let dc = -1; dc <= 1; dc++) { const L = cell.get(k(a + da, b + db, c + dc)); if (!L) continue;
+      for (const j of L) { if (j <= i) continue; const dx = P[3 * i] - P[3 * j], dy = P[3 * i + 1] - P[3 * j + 1], dz = P[3 * i + 2] - P[3 * j + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        const t = test(Sp[i], Sp[j], d); if (t) out.push(i, j, t); } } }
+  return out; }
+const HG = 5.94863082 / 2; let RELAXED = true;
+$('cGeo').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return;
+  for (const x of b.parentNode.children) x.setAttribute('aria-pressed', x === b); RELAXED = b.dataset.v === '1'; if (ST.sel) show(ST.sel); });
+async function show(r) {
+  const id = ++LOADID; $('vTitle').textContent = label(r); $('vNote').textContent = `${formula(r)} · loading…`;
+  if (!CHUNKS.has(r.ch)) CHUNKS.set(r.ch, fetch(`data/s${String(r.ch).padStart(2, '0')}.json`).then(x => x.json()));
+  const s = (await CHUNKS.get(r.ch))[r.key]; if (id !== LOADID) return;
+  const start = !RELAXED && s.z0;
+  const bin = Uint8Array.from(atob(start ? s.z0 : s.z), c => c.charCodeAt(0));
+  const buf = await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); if (id !== LOADID) return;
+  const q = start ? new Uint8Array(buf) : new Int16Array(buf), n = q.length / 3, P = new Float32Array(3 * n), Sp = new Uint8Array(n); let r2 = 0;
+  const f = start ? HG : 0.01, c0 = [0, 0, 0];
+  if (start) for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) c0[k] += q[k * n + i] * f / n;
+  for (let i = 0; i < n; i++) { P[3 * i] = q[i] * f - c0[0]; P[3 * i + 1] = q[n + i] * f - c0[1]; P[3 * i + 2] = q[2 * n + i] * f - c0[2]; r2 = Math.max(r2, P[3 * i] ** 2 + P[3 * i + 1] ** 2 + P[3 * i + 2] ** 2); }
+  let a = 0; s.c.forEach((c, k) => { for (let t = 0; t < c; t++) Sp[a++] = k; });
+  const isBr = k => k >= 2;
+  const bonds = pairs(P, Sp, n, Math.max(3.6, ST.tPP), (x, y, d) => (x === 1 && isBr(y) || y === 1 && isBr(x)) && d < 3.6 ? 1 : isBr(x) && isBr(y) && d < ST.tBB ? 2 : x === 1 && y === 1 && d < ST.tPP ? 3 : 0);
+  const inC = new Uint8Array(n); for (let t = 0; t < bonds.length; t += 3) if (bonds[t + 2] > 1) { inC[bonds[t]] = 1; inC[bonds[t + 1]] = 1; }
+  A = { n, P, Sp, bonds, inC, nC: bonds.filter((v, t) => t % 3 === 2 && v > 1).length, rmax: Math.sqrt(r2) + 2.5, cnt: s.c };
+  $('vNote').textContent = `${formula(r)}, ${start ? 'as built (start of the relaxation)' : 'relaxed'}${r.xa ? `; ${r.xa} added Br` : ''}`;
+  $('species').innerHTML = SPEC.map((sp, k) => s.c[k] ? `<button class="chip" data-k="${k}" aria-pressed="${SHOW[k]}"><i style="background:var(${sp[1]})"></i>${sp[0]} ${s.c[k].toLocaleString('en')}</button>` : '').join('') +
+    (A.nC ? `<button class="chip" data-k="h" aria-pressed="${HIL}">contacts highlighted (${A.nC} pair${A.nC > 1 ? 's' : ''})</button>` : '<span class="note">no Br–Br or Pb–Pb contact at these thresholds</span>');
+  paint();
+}
+$('species').addEventListener('click', ev => { const b = ev.target.closest('.chip'); if (!b) return; ev.stopPropagation();
+  if (b.dataset.k === 'h') { HIL = !HIL; b.setAttribute('aria-pressed', HIL); } else { const k = +b.dataset.k; SHOW[k] = !SHOW[k]; b.setAttribute('aria-pressed', SHOW[k]); } paint(); });
+const SPR = new Map();
+function sprite(col) { if (SPR.has(col)) return SPR.get(col); const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(34, 32, 6, 48, 48, 48); gr.addColorStop(0, mix(col, '#ffffff', .55)); gr.addColorStop(.55, col); gr.addColorStop(1, mix(col, '#000000', .45));
+  g.fillStyle = gr; g.beginPath(); g.arc(48, 48, 47, 0, 6.2832); g.fill(); SPR.set(col, c); return c; }
+const hexrgb = h => { h = h.trim(); if (h.startsWith('rgb')) return h.match(/\d+/g).slice(0, 3).map(Number); h = h.replace('#', ''); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };
+const mix = (a, b, t) => { const x = hexrgb(a), y = hexrgb(b); return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * t)).join(',')})`; };
+let RAF = 0; function paint() { if (RAF) return; RAF = requestAnimationFrame(() => { RAF = 0; draw3d(); }); }
+function draw3d() {
+  const dpr = devicePixelRatio || 1, w = vc.clientWidth, h = vc.clientHeight;
+  if (vc.width !== Math.round(w * dpr) || vc.height !== Math.round(h * dpr)) { vc.width = Math.round(w * dpr); vc.height = Math.round(h * dpr); }
+  vx.setTransform(dpr, 0, 0, dpr, 0, 0); vx.clearRect(0, 0, w, h); if (!A) return;
+  const { n, P, Sp, bonds, inC, rmax } = A, R = ROT, sc = Math.min(w, h) / 2 / rmax * ZOOM, bg = css('--bg'), sf = STYLE === 'sf', dimOn = HIL && A.nC > 0;
+  const X = new Float32Array(n), Y = new Float32Array(n), Z = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const p = 3 * i; X[i] = w / 2 + sc * (R[0] * P[p] + R[1] * P[p + 1] + R[2] * P[p + 2]); Y[i] = h / 2 - sc * (R[3] * P[p] + R[4] * P[p + 1] + R[5] * P[p + 2]); Z[i] = R[6] * P[p] + R[7] * P[p + 1] + R[8] * P[p + 2]; }
+  const cols = SPEC.map(s => css(s[1])), items = [];
+  for (let i = 0; i < n; i++) if (SHOW[Sp[i]]) items.push([Z[i], i, -1]);
+  for (let t = 0; t < bonds.length; t += 3) { const i = bonds[t], j = bonds[t + 1], ty = bonds[t + 2]; if (!SHOW[Sp[i]] || !SHOW[Sp[j]]) continue;
+    if (ty === 1 && sf) continue; if (ty > 1 && !(HIL || !sf)) continue; items.push([(Z[i] + Z[j]) / 2 - (ty > 1 && dimOn ? -50 : 0.3), i, j, ty]); }
+  items.sort((a, b) => a[0] - b[0]);
+  const fog = z => Math.max(0, Math.min(.55, (rmax - 2.5 - z) / (2 * rmax) * .7));
+  const cBB = css('--fBB'), cPP = css('--fPP');
+  for (const it of items) {
+    if (it[2] < 0) { const i = it[1], k = Sp[i], dim = dimOn && !inC[i]; let col = cols[k]; if (dim) col = mix(col, bg, .7); else col = mix(col, bg, fog(Z[i]));
+      const rad = Math.max(.9, (sf ? SPEC[k][3] : SPEC[k][2]) * sc); vx.drawImage(sprite(col), X[i] - rad, Y[i] - rad, 2 * rad, 2 * rad); }
+    else { const i = it[1], j = it[2], ty = it[3];
+      if (ty === 1) { const dim = dimOn && !(inC[i] && inC[j]); const mx = (X[i] + X[j]) / 2, my = (Y[i] + Y[j]) / 2; vx.lineCap = 'round'; vx.lineWidth = Math.max(1, .2 * sc);
+        for (const [a, x0, y0] of [[i, X[i], Y[i]], [j, X[j], Y[j]]]) { let c = cols[Sp[a]]; c = dim ? mix(c, bg, .75) : mix(c, bg, fog(Z[a]) + .1); vx.strokeStyle = c; vx.beginPath(); vx.moveTo(x0, y0); vx.lineTo(mx, my); vx.stroke(); } }
+      else { vx.lineCap = 'round'; vx.lineWidth = Math.max(2.5, .42 * sc); vx.strokeStyle = ty === 2 ? cBB : cPP; vx.beginPath(); vx.moveTo(X[i], Y[i]); vx.lineTo(X[j], Y[j]); vx.stroke(); } }
+  }
+}
+(function () { let drag = null; const pts = new Map(); let pinch = 0;
+  vc.addEventListener('pointerdown', ev => { vc.setPointerCapture(ev.pointerId); pts.set(ev.pointerId, [ev.clientX, ev.clientY]); drag = [ev.clientX, ev.clientY]; vc.style.cursor = 'grabbing';
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
+  vc.addEventListener('pointermove', ev => { if (!pts.has(ev.pointerId)) return; pts.set(ev.pointerId, [ev.clientX, ev.clientY]);
+    if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) ZOOM = Math.max(.3, Math.min(14, ZOOM * d / pinch)); pinch = d; paint(); return; }
+    rotXY((ev.clientY - drag[1]) * 0.01, (ev.clientX - drag[0]) * 0.01); drag = [ev.clientX, ev.clientY]; paint(); });
+  const up = ev => { pts.delete(ev.pointerId); pinch = 0; vc.style.cursor = 'grab'; };
+  vc.addEventListener('pointerup', up); vc.addEventListener('pointercancel', up);
+  vc.addEventListener('wheel', ev => { if (!ev.ctrlKey && !ev.metaKey) return; ev.preventDefault(); ZOOM = Math.max(.3, Math.min(14, ZOOM * Math.exp(-ev.deltaY * 0.0015))); paint(); }, { passive: false });
+  vc.addEventListener('keydown', ev => { const k = { ArrowLeft: [0, -.15], ArrowRight: [0, .15], ArrowUp: [-.15, 0], ArrowDown: [.15, 0] }[ev.key]; if (k) { ev.preventDefault(); rotXY(k[0], k[1]); paint(); } });
+  $('zoom').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; if (b.dataset.z === '0') resetView(); else ZOOM = Math.max(.3, Math.min(14, ZOOM * (b.dataset.z === '+' ? 1.3 : 1 / 1.3))); paint(); });
+})();
+
+/* ---------- controls */
+function seg(id, key, after) { $(id).addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return;
+  for (const x of $(id).querySelectorAll('button')) x.setAttribute('aria-pressed', x === b); ST[key] = isNaN(+b.dataset.v) ? b.dataset.v : +b.dataset.v; after && after(); redraw(); }); }
+$('cBm').innerHTML = [1, 5, 10, 25, 50].map(v => `<button data-v="${v}" aria-pressed="${v === ST.bm}">m ${v}</button>`).join('');
+$('cBe').innerHTML = [1, 2, 5, 10, 25].map(v => `<button data-v="${v}" aria-pressed="${v === ST.be}">n−k ${v}</button>`).join('');
+seg('cView', 'view', () => { ST.cell = null; $('cellPanel').hidden = true; }); seg('cY', 'y'); seg('cX', 'x'); seg('cCol', 'col'); seg('cBm', 'bm', () => ST.cell = null); seg('cBe', 'be', () => ST.cell = null); seg('cBC', 'bc');
+$('cStyle').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; for (const x of $('cStyle').querySelectorAll('button')) x.setAttribute('aria-pressed', x === b); STYLE = b.dataset.v; paint(); });
+$('cKind').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; const v = b.dataset.v; if (ST.kinds[v] && !ST.kinds[v === 'dot' ? 'step' : 'dot']) return;
+  ST.kinds[v] = !ST.kinds[v]; b.setAttribute('aria-pressed', ST.kinds[v]); ST.cell = null; $('cellPanel').hidden = true; redraw(); });
+const outs = () => { const c = v => { const x = Math.exp(v / KT); return x >= 100 || x < 0.01 ? x.toExponential(1) : x.toPrecision(2); };
+  $('oCs').textContent = `${fmt(ST.dCs)} eV (${c(ST.dCs)} M)`; $('oPb').textContent = `${fmt(ST.dPb)} eV (${c(ST.dPb)} M)`; $('oBB').textContent = `${fmt(ST.tBB)} Å`; $('oPP').textContent = `${fmt(ST.tPP)} Å`; };
+let deb = 0;
+for (const [id, key] of [['muCs', 'dCs'], ['muPb', 'dPb'], ['tBB', 'tBB'], ['tPP', 'tPP']]) $(id).addEventListener('input', ev => { ST[key] = +ev.target.value; outs(); clearTimeout(deb);
+  deb = setTimeout(() => { redraw(); if (key[0] === 't') { summary(); trends(); if (ST.sel) show(ST.sel); } }, 60); });
+$('reset').addEventListener('click', () => { ST.dCs = ST.dPb = 0; ST.tBB = 2.9; ST.tPP = 3.6; for (const [id, v] of [['muCs', 0], ['muPb', 0], ['tBB', 2.9], ['tPP', 3.6]]) $(id).value = v; outs(); redraw(); summary(); trends(); if (ST.sel) show(ST.sel); });
+function redraw() { $('ctlX').hidden = ST.view !== 'scatter'; $('ctlBin').hidden = $('ctlBC').hidden = ST.view !== 'bins'; legend(); drawMap();
+  if (ST.cell && ST.view === 'bins') { const c = CELLS.find(c => c.i === ST.cell.i && c.j === ST.cell.j); if (c) showCell(c); } if (ST.sel) facts(ST.sel); }
+new ResizeObserver(() => { drawMap(); trends(); }).observe($('figBox'));
+new ResizeObserver(() => paint()).observe(vc);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { SPR.clear(); redraw(); trends(); paint(); });
+
+Promise.all([fetch('data/states.json').then(r => r.json()), fetch('data/meta.json').then(r => r.json())]).then(([s, m]) => {
+  S = s; META = m; $('tK').textContent = m.T;
+  for (const r of S) { BYKEY.set(r.key, r); const k = r.cs + '-' + r.pb; (ISO.get(k) || ISO.set(k, []).get(k)).push(r); }
+  for (const g of ISO.values()) g.sort((a, b) => a.om0 - b.om0);
+  $('loading').remove(); resetView(); outs(); summary(); trends(); redraw();
+  const first = S.filter(r => r.kind === 'dot' && r.pb === 27 && r.cs > r.pb)[0] || S[0]; select(first);
+}).catch(e => { $('loading').textContent = 'Could not load the data: ' + e.message; });
+}
+</script>
+</body>
+</html>

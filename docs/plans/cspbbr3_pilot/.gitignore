@@ -1,0 +1,12 @@
+# CsPbBr3 pilot: only code, job scripts, notes and page sources are tracked. Structures, relaxation output, run
+# results and page data (1.6 GB) stay on disk and on the clusters (Hyperion /scratch/iinfante/cspbbr3_p2b, Snellius).
+*
+!*/
+!.gitignore
+!*.py
+!*.sh
+!*.md
+!index.html
+__pycache__/
+# superseded by p2b/page_v4
+p2b/page_v3/

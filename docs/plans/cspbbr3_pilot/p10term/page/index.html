@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CsPbBr3 termination stability</title>
+<meta name="claude:search" content="Analysis report on whether PbBr2-terminated CsPbBr3 nanocrystal models are less stable than CsBr-terminated ones, from relaxed machine-learned-potential energies. Typeset formulas, scatter and bar figures of formation energy and relaxation distortion against surface termination, tables, and a proposed test of a Cs4PbBr6 building-block picture. Reads like a short research note or journal supplement.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical research note for a colleague, conclusion first, every caveat kept.
+   IDEA: a journal supplement page: numbered findings, figures with captions, equations set in display.
+   PICTURE: the formation-energy-vs-size figure, Cs-rich blue against Pb-rich orange, leads the page.
+   COLOUR and TYPE: white ground, near-black ink, the figures' blue #257de0 and orange #f47230 as the only accents; Source Serif 4 headings, Source Sans 3 text.
+   LAYOUT: one 860px reading column, wide figures to 1100px, sticky section links above 900px. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15171b);--ink:light-dark(#1b1d21,#e9eaec);--mute:light-dark(#5d626b,#a3a8b1);--rule:light-dark(#e3e5e8,#2c3037);--card:light-dark(#f5f6f8,#1d2026);--cs:#257de0;--pb:#f47230;--vio:light-dark(#6a4ce2,#9887ef)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;line-height:1.12;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,4.4vw,46px);font-weight:700}
+h2{font-size:clamp(22px,2.6vw,28px);margin-top:8px}
+h3{font-size:18px;margin-top:22px}
+.wrap{max-width:860px;margin:0 auto;padding:0 max(4vw,16px)}
+.wide{max-width:1100px;margin:0 auto;padding:0 max(4vw,16px)}
+header{padding:clamp(28px,5vw,56px) 0 18px;border-bottom:1px solid var(--rule)}
+.lede{font-size:18.5px;margin:16px 0 0;max-width:68ch}
+.meta{color:var(--mute);font-size:14px;margin-top:12px}
+nav.scroll{display:flex;gap:18px;overflow-x:auto;padding:10px max(4vw,16px);border-bottom:1px solid var(--rule);background:var(--bg);font-size:14.5px;white-space:nowrap}
+nav a{color:var(--mute);text-decoration:none}nav a:hover{color:var(--ink)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5;justify-content:center}}
+section{padding:34px 0 10px}
+.key{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px;margin:22px 0 6px}
+.key div{background:var(--card);border-radius:10px;padding:14px 16px}
+.key b{display:block;font-size:28px;font-family:"Source Serif 4",Georgia,serif;line-height:1.1;font-variant-numeric:tabular-nums}
+.key span{font-size:14.5px;color:var(--mute)}
+.ans{margin:18px 0 0;padding:0;list-style:none;counter-reset:a}
+.ans li{position:relative;padding:10px 0 10px 34px;border-top:1px solid var(--rule)}
+.ans li::before{counter-increment:a;content:counter(a);position:absolute;left:0;top:10px;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:13px;text-align:center;line-height:22px;font-weight:700}
+figure{margin:22px 0}
+figure img{width:100%;height:auto;display:block;background:#fff;border-radius:8px;padding:6px;border:1px solid var(--rule)}
+figcaption{font-size:14.5px;color:var(--mute);margin-top:8px;max-width:80ch}
+.eq{overflow-x:auto;margin:10px 0}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:14px 0}
+th,td{padding:6px 10px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13.5px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+.cs{color:var(--cs);font-weight:600}.pb{color:var(--pb);font-weight:600}
+.note{background:var(--card);border-radius:10px;padding:14px 18px;margin:18px 0;font-size:15.5px}
+.prop{border:1.5px solid var(--vio);border-radius:10px;padding:14px 18px;margin:16px 0}
+.prop h3{margin-top:0}
+code{font-size:14px;overflow-wrap:anywhere;background:var(--card);padding:1px 5px;border-radius:4px}
+footer{padding:30px 0 60px;color:var(--mute);font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['$$','$$']]},svg:{fontCache:'global'}}</script>
+</head>
+<body>
+<header><div class="wrap">
+<h1>PbBr<sub>2</sub>-terminated CsPbBr<sub>3</sub> dots cost more energy and are the ones that distort, but Pb on {111} costs nothing</h1>
+<p class="lede">Plain formation energies of the 4,303 relaxed states of the 2026-12-08 map (463 Wulff dots, 3,840 layer-step states), MACE-MH-1 omat_pbe + D3(BJ), together with the relaxation distortion and the as-built termination of every facet. No new calculations were run; no free energies, solvation or ligands are included.</p>
+<p class="meta">2026-12-10 · scripts and data in <code>docs/plans/cspbbr3_pilot/p10term/</code> (term.py, analyse.py, term.json, summary.json)</p>
+</div></header>
+<nav class="scroll"><a href="#answer">Answer</a><a href="#eform">Formation energy</a><a href="#ref">Reference</a><a href="#fixed">Same composition</a><a href="#dist">Distortion</a><a href="#mixed">Mixed cases</a><a href="#builder">New builder</a><a href="#cs4">Cs4PbBr6 test</a></nav>
+
+<main>
+<section id="answer"><div class="wrap">
+<h2>Answer</h2>
+<div class="key">
+<div><b>+0.04 to +0.19 eV</b><span>per CsBr or PbBr<sub>2</sub> unit: the best Pb-rich state of each size class above the best Cs-rich one</span></div>
+<div><b>+0.19 eV</b><span>per site, at fixed composition, for Pb instead of Cs in the outer {100} plane; {111}: +0.04 ± 0.06, zero within error</span></div>
+<div><b>0.61 vs 0.39 Å</b><span>median Pb displacement during relaxation, Pb-rich vs Cs-rich Wulff dots</span></div>
+</div>
+<ol class="ans">
+<li><b>Yes, on your measure.</b> \(E(\text{dot}) - a\,E(\text{CsBr}) - b\,E(\text{PbBr}_2)\) per unit is higher for <span class="pb">Pb-rich</span> than for <span class="cs">Cs-rich</span> states at every size, from 20 to 1,700 units, in Wulff dots and step states alike. The gap shrinks with size, as a surface term should.</li>
+<li><b>Comparing different compositions depends on the reference.</b> The order flips only if \(\mu_{\rm CsBr}-\mu_{\rm PbBr_2}\) is 0.5–0.7 eV lower than the gas-phase monomers put it. Whether the real reservoir is that far off needs the bulk CsBr, PbBr<sub>2</sub>, Cs<sub>4</sub>PbBr<sub>6</sub> and CsPb<sub>2</sub>Br<sub>5</sub> references (proposal B below).</li>
+<li><b>Comparing states of the same composition needs no reference</b> (2,812 states in 847 composition groups). The cost of Pb on top depends on the facet: {100} +0.19 eV per site, {110} +0.16, {111} +0.04 ± 0.06. A Pb sharing fewer than 3 octahedron corners costs +0.35 eV. So "PbBr<sub>2</sub>-terminated is bad" holds for {100} and {110}, not for {111}.</li>
+<li><b>The distortion has one local cause: octahedra that lack their Cs.</b> A Pb with all 8 Cs neighbours as built moves 0.29 Å; one with 1–3 Cs moves 0.9–1.7 Å. The missing-Cs count per Pb predicts the distortion of a dot better than its composition does.</li>
+<li><b>For mixed cases, score the facets separately.</b> Cs-rich dots with Pb-topped {111} corners distort less than all-CsBr dots (Pb 0.36 vs 0.40 Å), and their energies are as good. A facet-resolved score that counts Pb only on {100} and {110} tells them apart from real PbBr<sub>2</sub>-terminated dots.</li>
+</ol>
+</div></section>
+
+<section id="eform"><div class="wrap">
+<h2>1 · Formation energy against size</h2>
+<p>For a state Cs<sub>a</sub>Pb<sub>b</sub>Br<sub>a+2b</sub> with relaxed energy \(E\), and with the monomer and bulk references of <code>p5map/free_ref.json</code> (same model):</p>
+<div class="eq">$$E_{\rm form} = E(\text{dot}) - a\,E(\text{CsBr}) - b\,E(\text{PbBr}_2)$$</div>
+<div class="eq">$$\Delta e = \frac{E_{\rm form}}{a+b} - e_{\rm bulk},\qquad e_{\rm bulk} = \tfrac12\left[E_{\rm bulk}(\text{CsPbBr}_3) - E(\text{CsBr}) - E(\text{PbBr}_2)\right] = -2.019\ \text{eV}$$</div>
+<p>with \(E(\text{CsBr}) = -4.418\) eV, \(E(\text{PbBr}_2) = -8.543\) eV and \(E_{\rm bulk} = -16.999\) eV per CsPbBr<sub>3</sub> (2×2×2 tilted cell). \(\Delta e\) is the energy per unit above bulk CsPbBr<sub>3</sub>, so dots of any size compare. Termination class from composition: <span class="cs">Cs-rich</span> \(a>b\) (outer CsBr salt), <span class="pb">Pb-rich</span> \(b>a\) (outer PbBr<sub>2</sub> salt).</p>
+</div>
+<div class="wide"><figure><img src="f1_eform_size.png" alt="Scatter of formation energy per unit above bulk against the number of units, log scale, for Wulff dots and step states; orange Pb-rich points lie above blue Cs-rich points at every size."><figcaption>Figure 1. \(\Delta e\) against size. Filled markers: states that the new builder (c304ac6) leaves unchanged. Open markers: states rebuilt or dropped. Orange (Pb-rich) lies above blue (Cs-rich) across the whole range.</figcaption></figure></div>
+<div class="wrap">
+<div class="scroll"><table>
+<thead><tr><th>Size class, a + b</th><th class="n">Cs / Pb-rich dots</th><th class="n">Best Pb − best Cs (eV/unit)</th><th class="n">Median Pb − median Cs</th><th class="n">Same, unchanged states only</th></tr></thead>
+<tbody>
+<tr><td>20–50</td><td class="n">3 / 4</td><td class="n">+0.130</td><td class="n">+0.335</td><td class="n">+0.130</td></tr>
+<tr><td>50–100</td><td class="n">7 / 4</td><td class="n">+0.191</td><td class="n">+0.107</td><td class="n">+0.191</td></tr>
+<tr><td>100–200</td><td class="n">12 / 13</td><td class="n">+0.114</td><td class="n">+0.109</td><td class="n">+0.120</td></tr>
+<tr><td>200–400</td><td class="n">28 / 26</td><td class="n">+0.119</td><td class="n">+0.107</td><td class="n">+0.119</td></tr>
+<tr><td>400–800</td><td class="n">69 / 64</td><td class="n">+0.065</td><td class="n">+0.080</td><td class="n">+0.065</td></tr>
+<tr><td>800–1500</td><td class="n">117 / 100</td><td class="n">+0.051</td><td class="n">+0.073</td><td class="n">+0.051</td></tr>
+<tr><td>1500–5000</td><td class="n">5 / 4</td><td class="n">+0.035</td><td class="n">+0.034</td><td class="n">+0.042</td></tr>
+</tbody></table></div>
+<p>Wulff dots only. The step states give the same picture: +0.06 to +0.13 eV per unit, best against best, in every class from 20 to 800 units. At 1,000 units, 0.05 eV per unit is about 50 eV per dot.</p>
+</div></section>
+
+<section id="ref"><div class="wrap">
+<h2>2 · How much of this is the reference</h2>
+<p>Comparing a Cs-rich and a Pb-rich dot of the same size \(a+b\) compares different compositions, so the result depends on the price of CsBr against PbBr<sub>2</sub>. Shift the two chemical potentials in opposite directions, keeping their sum (a constant per unit, the same for every dot of a given size):</p>
+<div class="eq">$$\Delta e(\Delta\mu) = \Delta e - \frac{a-b}{2(a+b)}\left(\Delta\mu - \Delta\mu_{\rm mono}\right),\qquad \Delta\mu = \mu_{\rm CsBr} - \mu_{\rm PbBr_2},\quad \Delta\mu_{\rm mono} = E(\text{CsBr}) - E(\text{PbBr}_2) = 4.125\ \text{eV}$$</div>
+<p>Your measure is the case \(\Delta\mu = \Delta\mu_{\rm mono}\). Lowering \(\Delta\mu\), i.e. making CsBr cheaper relative to PbBr<sub>2</sub>, penalises Cs-rich dots and helps Pb-rich ones.</p>
+</div>
+<div class="wrap"><figure><img src="f2_dmu_cross.png" alt="Line chart: the chemical-potential shift at which best Pb-rich and best Cs-rich dots tie is between -0.3 and -0.7 eV for all size bins."><figcaption>Figure 2. The shift \(\Delta\mu^*-\Delta\mu_{\rm mono}\) at which the best Pb-rich and the best Cs-rich state of a size class have equal energy: −0.5 to −0.7 eV up to 1,500 units, and −0.3 eV for the few dots above that.</figcaption></figure>
+<div class="note">The physical \(\Delta\mu\) lies in the window where bulk CsPbBr<sub>3</sub> neither dissolves nor precipitates a neighbouring phase:
+$$\mu_{\rm CsBr}+\mu_{\rm PbBr_2} = E_{\rm bulk}(\text{CsPbBr}_3),\qquad \mu_{\rm CsBr} \le \min\!\left[E_{\rm bulk}(\text{CsBr}),\ \tfrac13\big(E_{\rm bulk}(\text{Cs}_4\text{PbBr}_6)-E_{\rm bulk}(\text{CsPbBr}_3)\big)\right],\qquad \mu_{\rm PbBr_2} \le \min\!\left[E_{\rm bulk}(\text{PbBr}_2),\ E_{\rm bulk}(\text{CsPb}_2\text{Br}_5)-E_{\rm bulk}(\text{CsPbBr}_3)\right]$$
+In the bulk-coexistence frame, the gas-monomer value of \(\Delta\mu\) sits wherever the difference of the two cohesive energies puts it. Only if CsBr binds in its solid 0.5–0.7 eV more strongly than PbBr<sub>2</sub> does, per formula unit, does the order flip. None of these four bulk energies has been computed with this model, so the reference question stays open (proposal B). Free energies (Ω, solvation) come later, as agreed.</div>
+</div></section>
+
+<section id="fixed"><div class="wrap">
+<h2>3 · Same composition: the reference cancels</h2>
+<p>847 compositions (a, b) have two or more relaxed structures, 2,812 states in all: Pb- and Cs-centred cuts, Wulff dots and step states. Within a composition group \(g\) the monomer and bulk references drop out. For every structure, the as-built atoms give the outermost cation plane along each of the 26 low-index directions (a direction with ≥ 3 cations in that plane counts as a facet): {100}: CsBr vs PbBr<sub>2</sub> layer; {111}: CsBr<sub>3</sub> vs Pb layer; {110}: the mixed CsPbBr plane. The fit is</p>
+<div class="eq">$$E_i - \langle E\rangle_g = \sum_{f\in\{100,110,111\}} \beta_f\left[\Delta n_{f,i} - \langle \Delta n_f\rangle_g\right] + \beta_{<3}\left[n_{<3,i} - \langle n_{<3}\rangle_g\right],\qquad \Delta n_f = n^{\rm Pb}_{{\rm top},f} - n^{\rm Cs}_{{\rm top},f}$$</div>
+<p>where \(n_{<3}\) counts Pb sharing fewer than 3 octahedron corners as built. Exchanging one top Cs for one top Pb changes \(\Delta n_f\) by 2, so the cost per exchange is \(2\beta_f\).</p>
+</div>
+<div class="wrap"><figure><img src="f6_fixed_comp.png" alt="Horizontal bar chart of energy cost at fixed composition: +0.19 eV for Pb on {100}, +0.16 on {110}, +0.04 on {111} with error bar crossing zero, +0.35 per poorly connected Pb."><figcaption>Figure 3. Fitted costs at fixed composition with bootstrap standard deviations (300 resamplings over composition groups). On the unchanged states alone: {100} +0.18, {110} +0.15, {111} +0.03 eV. The fit has R² = 0.23: the facet tops explain a quarter of the spread between isomers, and steps, edges and corner arrangement make up the rest. The coefficients are averages, not per-site energies.</figcaption></figure>
+<p>This is the result that does not depend on any reference. At equal composition, a PbBr<sub>2</sub> layer on {100}, or Pb in the outer {110} plane, raises the energy. A Pb layer on {111} does not. A Pb sharing fewer than 3 corners costs the most per atom; the new builder rule (c304ac6) now removes these.</p>
+</div></section>
+
+<section id="dist"><div class="wrap">
+<h2>4 · Distortion follows termination, and its cause is local</h2>
+<p>Distortion is measured as the rms displacement of the Pb atoms after the best rotation and uniform contraction of the as-built dot onto the relaxed one (the octahedral framework only; Cs and Br are left out). The medians are:</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th></th><th class="n">n</th><th class="n">Pb rms (Å)</th><th class="n">Outer-layer rms (Å)</th><th class="n">Pb–Br coordination changes per Pb</th><th class="n">Missing Cs per Pb, as built</th></tr></thead>
+<tbody>
+<tr><td><span class="cs">Cs-rich</span> Wulff dots</td><td class="n">243</td><td class="n">0.39</td><td class="n">0.92</td><td class="n">0.04</td><td class="n">0.36</td></tr>
+<tr><td><span class="pb">Pb-rich</span> Wulff dots</td><td class="n">216</td><td class="n">0.61</td><td class="n">1.42</td><td class="n">0.14</td><td class="n">2.49</td></tr>
+<tr><td><span class="cs">Cs-rich</span> step states</td><td class="n">2,136</td><td class="n">0.50</td><td class="n">1.02</td><td class="n">0.11</td><td class="n">0.78</td></tr>
+<tr><td><span class="pb">Pb-rich</span> step states</td><td class="n">1,638</td><td class="n">0.75</td><td class="n">1.42</td><td class="n">0.23</td><td class="n">3.02</td></tr>
+</tbody></table></div>
+</div>
+<div class="wide"><figure><img src="f3_pb_distortion.png" alt="Scatter of Pb displacement against Pb excess fraction; displacement rises from about 0.4 to 0.6 angstrom and spreads widely on the Pb-rich side."><figcaption>Figure 4. Pb displacement against \((b-a)/(a+b)\). It rises across the stoichiometric line and fans out on the Pb-rich side, where most dots above 1 Å are found.</figcaption></figure>
+<figure><img src="f4_pb_env.png" alt="Bar charts: Pb displacement falls from 1.7 angstrom with one Cs neighbour to 0.3 with eight, and from 1.1 angstrom with three Br to 0.4 with six."><figcaption>Figure 5. Displacement of each Pb against its as-built environment, pooled over all states. Left: Cs neighbours at the cube corners (8 in bulk). Right: Br neighbours (6 in bulk). Octahedra without their Cs, and Pb with an open coordination shell, are what moves.</figcaption></figure></div>
+<div class="wrap">
+<p>The as-built environments differ between the classes. In Pb-rich Wulff dots only 42 % of Pb have all 8 Cs, against 78 % in Cs-rich dots, and 26 % of Pb have 3 or 4 Br, against 5 %. Across the Wulff dots, the Spearman correlation with Pb displacement is 0.67 for the mean missing-Cs count, 0.60 for the composition \((b-a)/(a+b)\) and 0.56 for the share of Pb in the outer planes.</p>
+</div>
+<div class="wide"><figure><img src="f5_facet_disp.png" alt="Grouped bars of displacement of outermost-plane cations by facet family and termination for Cs-rich and Pb-rich Wulff dots."><figcaption>Figure 6. Displacement of the cations in the outermost plane of each facet, with atom counts above the bars. On Pb-rich dots, Pb tops move 1.0–1.2 Å on every family. On Cs-rich dots the Cs of the CsBr<sub>3</sub> {111} and of the {110} planes move most (1.4–1.6 Å), but these are the soft A-site cations settling: the Pb framework underneath stays at 0.39 Å. The few Pb-topped {111} corners of Cs-rich dots move only 0.65 Å.</figcaption></figure></div>
+</section>
+
+<section id="mixed"><div class="wrap">
+<h2>5 · A discriminant for mixed terminations</h2>
+<p>Your two cases are both in the map. One is a Cs-rich dot with CsBr {100} and Pb-topped {111} corners (16 Wulff dots with Pb as the majority on four or more {111} facets). The other is a Pb-rich dot whose {100} faces are CsBr-topped (43 dots). Composition puts the first among the good dots and the second among the bad ones. The numbers agree, but composition alone cannot rank them inside a class. Proposed: a facet-resolved Pb-exposure score built from the fixed-composition costs,</p>
+<div class="eq">$$\sigma = \frac{0.19\,n^{\rm Pb}_{{\rm top},100} + 0.16\,n^{\rm Pb}_{{\rm top},110} + 0.35\,n_{<3}}{n_{\rm top}}\ \ \text{(eV per outer-plane cation)}$$</div>
+<p>where \(n_{\rm top}\) is the number of cations in all outer planes. Pb on {111} does not enter. A general measure of how well the octahedra are dressed with Cs, which also tracks the energy, is</p>
+<div class="eq">$$\bar d_{\rm Cs} = \frac1b\sum_{\rm Pb}\left(8 - n_{\rm Cs}\right)$$</div>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Wulff dots</th><th class="n">n</th><th class="n">σ (eV)</th><th class="n">\(\bar d_{\rm Cs}\)</th><th class="n">Pb rms (Å)</th><th class="n">Δe (eV/unit)</th></tr></thead>
+<tbody>
+<tr><td>Cs-rich, CsBr everywhere</td><td class="n">225</td><td class="n">0.000</td><td class="n">0.31</td><td class="n">0.40</td><td class="n">0.171</td></tr>
+<tr><td>Cs-rich, Pb-topped {111}</td><td class="n">16</td><td class="n">0.031</td><td class="n">1.08</td><td class="n">0.36</td><td class="n">0.156</td></tr>
+<tr><td>Pb-rich, CsBr-topped {100}</td><td class="n">43</td><td class="n">0.059</td><td class="n">1.70</td><td class="n">0.56</td><td class="n">0.215</td></tr>
+<tr><td>Pb-rich, all</td><td class="n">216</td><td class="n">0.124</td><td class="n">2.49</td><td class="n">0.61</td><td class="n">0.248</td></tr>
+</tbody></table></div>
+<p>Medians. Δe and the dot sizes differ between groups, so compare Δe only roughly. σ puts the four groups in the order of their distortion; \(\bar d_{\rm Cs}\) ranks the Pb-topped-{111} dots too high. Over all states, σ correlates with Pb displacement at 0.56 (dots) and 0.62 (steps), and with Δe at 0.69 and 0.78. \(\bar d_{\rm Cs}\) correlates more strongly overall (0.67, 0.57; Δe 0.84, 0.89), but part of that is size, since small dots have more bare octahedra. Suggested use: σ to sort terminations, \(\bar d_{\rm Cs}\) as a check of octahedron dressing. The 0.19 / 0.16 / 0.35 weights are fit averages and should be refitted on the new map.</p>
+<p>Why Pb on {111} is harmless is not settled. By count, a top Pb of a {111} Pb layer has only 3 Br and 4 Cs. A likely reason is that these are small corner triangles held by the CsBr facets around them, unlike whole PbBr<sub>2</sub> faces. Checking it would mean looking at those relaxed corners one by one.</p>
+</div></section>
+
+<section id="builder"><div class="wrap">
+<h2>6 · What the new builder (c304ac6) changes</h2>
+<p>Under the 2026-12-10 rules (each Pb shares ≥ 3 corners, outer Cs removed before halide is added, terminal Br kept), 2,664 of the 4,303 states are unchanged and 1,639 are rebuilt or dropped (<code>p2b/map_select.json</code>). Of the 1,639, 1,515 contain at least one Pb sharing fewer than 3 corners: these are exactly the +0.35 eV sites of Figure 3. The rule falls on both classes (Wulff dots: 64 Cs-rich, 44 Pb-rich removed; steps: 922 Cs-rich, 590 Pb-rich), on PbBr<sub>2</sub>-terminated edges and on small {111} dots. Every conclusion above holds on the unchanged states alone (table in §1, fit in §3), so the 729 states now relaxing on Hyperion should move the numbers, not the picture. Once they are in, <code>term.py</code> and <code>analyse.py</code> run on the new map unchanged, apart from the input paths.</p>
+</div></section>
+
+<section id="cs4"><div class="wrap">
+<h2>7 · The Cs<sub>4</sub>PbBr<sub>6</sub> building-block idea: what the data says, and a proposed test</h2>
+<p><b>From the existing data.</b> Relaxation does not break the dots into isolated octahedra. Only 0.09 % of Pb in Wulff dots (0.4 % in step states) end with no shared corner, and 0.5 % (1.9 %) with at most one. What does fit your picture: an octahedron with its full Cs cage barely moves (0.29 Å), and the energy at fixed composition goes up wherever octahedra are left bare. The stable unit looks like a Cs-dressed PbBr<sub>6</sub> embedded in a corner-sharing network, not a free Cs<sub>4</sub>PbBr<sub>6</sub>. Whether growth goes through merging Cs<sub>4</sub>PbBr<sub>6</sub> is a kinetic question, which plain energies of the dots cannot answer.</p>
+<div class="prop"><h3>A · On existing data, no new calculation</h3>
+<p>Fit a per-octahedron energy model at fixed composition, \(E = \sum_{\rm Pb}\varepsilon(n_{\rm Cs}, n_{\rm shared}) + \sum_{\rm Cs}\varepsilon'(n_{\rm Br})\). Then ask whether an octahedron with 4–6 Cs and few shared corners (Cs<sub>4</sub>PbBr<sub>6</sub>-like) is cheap or expensive next to a bulk-like one, and compare with the m = 1 Cs<sub>4</sub>PbBr<sub>6</sub> molecule already on the map. This takes minutes on the laptop from <code>term.json</code>.</p></div>
+<div class="prop"><h3>B · Four bulk references (new, small)</h3>
+<p>MACE-MH-1 omat_pbe + D3(BJ) cell relaxations, float64, same settings as the map, of CsBr (Pm-3m, 2 atoms), PbBr<sub>2</sub> (Pnma, 12), Cs<sub>4</sub>PbBr<sub>6</sub> (R-3c, 66 per primitive cell) and CsPb<sub>2</sub>Br<sub>5</sub> (I4/mcm, 32). These give the Δμ window of §2, which settles whether the Pb-rich penalty survives a realistic reservoir, and the energy of the 0D Cs-dressed lattice,
+$$\Delta E_{\rm 0D} = E_{\rm bulk}(\text{Cs}_4\text{PbBr}_6) - E_{\rm bulk}(\text{CsPbBr}_3) - 3\,E_{\rm bulk}(\text{CsBr})$$
+which tells whether isolated Cs-dressed octahedra are competitive with CsPbBr<sub>3</sub> + CsBr at all. Cost: minutes on one Hyperion GPU. Starting structures would come from Materials Project or ICSD CIFs, which means downloading 4 files.</p></div>
+<div class="prop"><h3>C · Only if B makes it worthwhile</h3>
+<p>Small (Cs<sub>4</sub>PbBr<sub>6</sub>)<sub>n</sub>, n = 2–8, built two ways: isolated octahedra packed as in the 0D crystal, and the same atoms rearranged into corner-sharing CsPbBr<sub>3</sub> fragments plus CsBr. Relax both and compare against the map states of the same composition. That is a few dozen relaxations of at most 90 atoms each.</p></div>
+<p>Nothing in A–C has been run. B is the one whose result directly becomes a number we need (the Δμ window), so it is the suggested first step if you agree.</p>
+</div></section>
+</main>
+<footer><div class="wrap">Method notes: termination and environments from the as-built lattice sites (a/2 grid; added halides counted as Br); displacement after a similarity fit (rotation + uniform scale) of as-built onto relaxed; relaxed Pb–Br bonds &lt; 3.6 Å. Old map: QD_builder 3cee96a, relaxed 2026-12-08. Δe and the gap analysis use relaxed electronic energies only.</div></footer>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg-full.js" async></script>
+</body>
+</html>
